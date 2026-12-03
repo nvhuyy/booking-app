@@ -1,0 +1,14 @@
+[
+  {
+    "role": "ADMIN",
+    "email": "admin@example.com"
+  },
+  {
+    "role": "STAFF",
+    "email": "staff@example.com"
+  },
+  {
+    "role": "CUSTOMER",
+    "email": "customer@example.com"
+  }
+]

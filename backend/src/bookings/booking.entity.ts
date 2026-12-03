@@ -1,0 +1,1 @@
+export type Status = 'PENDING_PAYMENT' | 'CONFIRMED' | 'COMPLETED' | 'EXPIRED' | 'CANCELLED' | 'NO_SHOW';

@@ -1,0 +1,65 @@
+[
+  {
+    "name": "Massage body thư giãn",
+    "basePrice": 350000,
+    "sessionMinutes": 60,
+    "capacity": 1,
+    "thumbnailUrl": "https://picsum.photos/seed/massage-body/600/400"
+  },
+  {
+    "name": "Massage đá nóng",
+    "basePrice": 520000,
+    "sessionMinutes": 90,
+    "capacity": 1,
+    "thumbnailUrl": "https://picsum.photos/seed/hot-stone/600/400"
+  },
+  {
+    "name": "Massage đôi",
+    "basePrice": 900000,
+    "sessionMinutes": 90,
+    "capacity": 2,
+    "thumbnailUrl": "https://picsum.photos/seed/couple-massage/600/400"
+  },
+  {
+    "name": "Chăm sóc da mặt",
+    "basePrice": 450000,
+    "sessionMinutes": 75,
+    "capacity": 1,
+    "thumbnailUrl": "https://picsum.photos/seed/facial/600/400"
+  },
+  {
+    "name": "Gội đầu dưỡng sinh",
+    "basePrice": 180000,
+    "sessionMinutes": 45,
+    "capacity": 1,
+    "thumbnailUrl": "https://picsum.photos/seed/hair-wash/600/400"
+  },
+  {
+    "name": "Cắt tóc nam",
+    "basePrice": 120000,
+    "sessionMinutes": 30,
+    "capacity": 1,
+    "thumbnailUrl": "https://picsum.photos/seed/haircut/600/400"
+  },
+  {
+    "name": "Nhuộm tóc",
+    "basePrice": 900000,
+    "sessionMinutes": 120,
+    "capacity": 1,
+    "thumbnailUrl": "https://picsum.photos/seed/hair-color/600/400"
+  },
+  {
+    "name": "Làm móng tay",
+    "basePrice": 200000,
+    "sessionMinutes": 60,
+    "capacity": 1,
+    "thumbnailUrl": null
+  },
+  {
+    "name": "Lớp yoga nhóm",
+    "basePrice": 150000,
+    "sessionMinutes": 60,
+    "capacity": 12,
+    "thumbnailUrl": "https://picsum.photos/seed/yoga/600/400"
+  }
+]

@@ -1,0 +1,176 @@
+import { Body, Controller, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { CurrentUser, Public, TokenService } from '@nestjs/authentication';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { CookieOptions, Request, Response } from 'express';
+// import { Can } from '@nestjs/authorization';
+
+import type { User } from '../users/user.js';
+import { LoginDto, RegisterDto, TokenResponseDto } from './auth.dto.js';
+import { CredentialsService } from './credentials.service.js';
+
+const REFRESH_TOKEN_COOKIE = 'refreshToken';
+
+function getRefreshCookieOptions(): CookieOptions {
+  const isProd = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'strict' : 'lax',
+    path: '/api/auth',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  };
+}
+
+@ApiTags('auth')
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly credentialsService: CredentialsService,
+    private readonly tokenService: TokenService,
+  ) { }
+
+  @Public()
+  @Post('register')
+  @ApiOperation({
+    summary: 'Đăng ký tài khoản mới',
+    description: 'Đăng ký xong set refresh token vào cookie và trả access token, không cần login lại.',
+  })
+  @ApiCreatedResponse({ type: TokenResponseDto, description: 'Đăng ký thành công' })
+  @ApiBadRequestResponse({ description: 'Dữ liệu không hợp lệ (email sai định dạng, mật khẩu quá ngắn...)' })
+  // @ApiConflictResponse({ description: 'Email đã được sử dụng' }) // chỉ giữ nếu service ném ConflictException
+  async register(
+    @Body() dto: RegisterDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TokenResponseDto> {
+    const user = await this.credentialsService.register(dto.email, dto.password);
+    return this.issueAndSetCookie(user, res);
+  }
+
+  @Public()
+  @Post('login')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Đăng nhập bằng email và mật khẩu' })
+  @ApiOkResponse({ type: TokenResponseDto, description: 'Đăng nhập thành công' })
+  @ApiBadRequestResponse({ description: 'Dữ liệu không hợp lệ' })
+  @ApiUnauthorizedResponse({ description: 'Email hoặc mật khẩu không đúng' })
+  async login(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TokenResponseDto> {
+    const user = await this.credentialsService.verify(dto.email, dto.password);
+    if (!user) {
+      throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
+    }
+    return this.issueAndSetCookie(user, res);
+  }
+
+  // Refresh token xoay vòng: mỗi token chỉ dùng 1 lần, đổi lấy cặp token mới.
+  // Token lạ / hết hạn / bị dùng lại => tự động 401 (và thu hồi cả family nếu bị dùng lại).
+  @Public()
+  @Post('refresh')
+  @HttpCode(200)
+  @ApiCookieAuth(REFRESH_TOKEN_COOKIE)
+  @ApiOperation({
+    summary: 'Đổi refresh token lấy cặp token mới',
+    description:
+      'Refresh token xoay vòng: mỗi token chỉ dùng 1 lần. ' +
+      'Nếu token bị dùng lại, toàn bộ family bị thu hồi.',
+  })
+  @ApiOkResponse({ type: TokenResponseDto, description: 'Cặp token mới' })
+  @ApiUnauthorizedResponse({ description: 'Refresh token lạ, hết hạn hoặc đã bị dùng lại' })
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TokenResponseDto> {
+    const refreshToken: string | undefined = req.cookies?.[REFRESH_TOKEN_COOKIE];
+    if (!refreshToken) {
+      throw new UnauthorizedException('Thiếu refresh token trong cookie');
+    }
+
+    const tokenPair = await this.tokenService.refresh(refreshToken);
+    this.setRefreshCookie(res, tokenPair.refreshToken);
+
+    return {
+      accessToken: tokenPair.accessToken,
+      expiresIn: tokenPair.expiresIn,
+    };
+  }
+
+  // Đăng xuất thiết bị hiện tại: thu hồi cả family của refresh token.
+  // Token lạ vẫn trả 204 (theo RFC 7009). Refresh token tự nó là credential nên route để public.
+  @Public()
+  @Post('logout')
+  @HttpCode(204)
+  @ApiCookieAuth(REFRESH_TOKEN_COOKIE)
+  @ApiOperation({
+    summary: 'Đăng xuất thiết bị hiện tại',
+    description: 'Thu hồi cả family của refresh token. Token lạ vẫn trả 204 (RFC 7009).',
+  })
+  @ApiNoContentResponse({ description: 'Đăng xuất thành công' })
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    const refreshToken: string | undefined = req.cookies?.[REFRESH_TOKEN_COOKIE];
+    if (refreshToken) {
+      await this.tokenService.revoke(refreshToken);
+    }
+    this.clearRefreshCookie(res);
+  }
+
+  // Đăng xuất mọi thiết bị: cần access token hợp lệ
+  @Post('logout-all')
+  @HttpCode(204)
+  // @Can.Anyone()
+  @ApiBearerAuth('access-token') // phải trùng tên với addBearerAuth(..., 'access-token') ở main.ts
+  @ApiOperation({ summary: 'Đăng xuất mọi thiết bị', description: 'Thu hồi toàn bộ refresh token của user hiện tại.' })
+  @ApiNoContentResponse({ description: 'Đã thu hồi tất cả phiên đăng nhập' })
+  @ApiUnauthorizedResponse({ description: 'Thiếu hoặc sai access token' })
+  async logoutAll(
+    @CurrentUser('id') userId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.tokenService.revokeAll(userId);
+    this.clearRefreshCookie(res);
+  }
+
+  private async issueAndSetCookie(
+    user: User,
+    res: Response,
+  ): Promise<TokenResponseDto> {
+    // refreshToken lưu ở server là mặc định ở ram
+    const tokenPair = await this.tokenService.issue(user.id, {
+      method: 'password',
+      claims: {
+        amr: ['pwd'], // cách đăng nhập
+      },
+    });
+
+    this.setRefreshCookie(res, tokenPair.refreshToken);
+
+    return {
+      accessToken: tokenPair.accessToken,
+      expiresIn: tokenPair.expiresIn,
+    };
+  }
+
+  private setRefreshCookie(res: Response, refreshToken: string): void {
+    res.cookie(REFRESH_TOKEN_COOKIE, refreshToken, getRefreshCookieOptions());
+  }
+
+  private clearRefreshCookie(res: Response): void {
+    const { maxAge: _maxAge, ...clearOptions } = getRefreshCookieOptions();
+    res.clearCookie(REFRESH_TOKEN_COOKIE, clearOptions);
+  }
+}
