@@ -15,6 +15,7 @@ function toServiceDto(entity: ServiceEntity): ServiceDto {
     sessionMinutes: entity.sessionMinutes,
     capacity: entity.capacity,
     createdAt: entity.createdAt,
+    description: entity.description
   };
 }
 

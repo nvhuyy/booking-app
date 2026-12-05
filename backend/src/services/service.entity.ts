@@ -21,8 +21,14 @@ export class ServiceEntity {
   @Column({ type: 'int' })
   sessionMinutes: number;
 
+  // @Column({ type: 'int', default: 15 })
+  // paymentHoldMinutes: number; // thời gian giữ chỗ chờ thanh toán (phút)
+
   @Column({ type: 'int', default: 1 })
-  capacity: number;
+  capacity: number; // maxSlot
+
+  @Column({ type: 'text', nullable: true })
+  description: string | null;
 
   // @Column({ type: 'int', default: 0 })
   // bufferMinutes: number; // thời gian nghỉ giữa 2 lượt dvụ

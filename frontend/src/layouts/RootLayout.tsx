@@ -58,24 +58,32 @@ export default function RootLayout() {
   const [isAccountInfoOpen, setIsAccountInfoOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const accessToken = useAuthStore((state) => state.accessToken);
-  const { data: currentUser, isLoading } = useUsersMe();
+  const { data: currentUser, isLoading } = useUsersMe({
+    query: {
+      retry: false,
+    },
+  });
   const logoutMutation = useAuthLogout();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   const isAuthenticated = Boolean(currentUser);
-  const initials = currentUser?.email.slice(0, 2).toUpperCase() ?? "";
+  const initials = currentUser?.email.slice(0, 3).toUpperCase() ?? "";
 
   const handleLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
-      toast.success("Đã đăng xuất");
-    } catch {
-      toast.error("Không thể kết nối máy chủ để đăng xuất.");
-    } finally {
       useAuthStore.getState().clearAuth();
-      queryClient.removeQueries({ queryKey: getUsersMeQueryKey() });
-      navigate("/");
+      queryClient.setQueryData(getUsersMeQueryKey(), null);
+      queryClient.removeQueries({ queryKey: getUsersMeQueryKey(), exact: true });
+      toast.success("Đã đăng xuất");
+      navigate("/", { replace: true });
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "Không thể đăng xuất lúc này. Vui lòng thử lại.";
+      toast.error(message);
     }
   };
 
@@ -83,7 +91,7 @@ export default function RootLayout() {
     <div className="flex min-h-svh flex-col bg-stone-50">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-stone-900 text-stone-100 shadow-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-          {/* Trái: hamburger (mobile) + logo + nav (desktop) */}
+          {/* Trái: hamburger (nếu mobile) + logo + nav (nếu desktop) */}
           <div className="flex items-center gap-2 md:gap-8">
             {isAuthenticated && (
               <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
@@ -97,16 +105,20 @@ export default function RootLayout() {
                     <Menu className="size-5" />
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-72">
-                  <SheetHeader>
-                    <SheetTitle>
-                      <Brand className="text-foreground" />
+                <SheetContent
+                  side="left"
+                  className="w-60 border-r border-white/10 bg-stone-900 text-stone-100"
+                >
+                  <SheetHeader className="border-b border-white/10 pb-4">
+                    <SheetTitle className="text-left">
+                      <Brand className="text-stone-100" />
                     </SheetTitle>
                     <SheetDescription className="sr-only">
                       Điều hướng {appName}
                     </SheetDescription>
                   </SheetHeader>
-                  <nav className="flex flex-col gap-1 px-4">
+
+                  <nav className="mt-2 flex flex-col gap-1 px-2">
                     {navItems.map(({ to, label, icon: Icon }) => (
                       <NavLink
                         key={to}
@@ -117,8 +129,8 @@ export default function RootLayout() {
                           cn(
                             "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                             isActive
-                              ? "bg-amber-50 text-amber-700"
-                              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                              ? "bg-amber-400/15 text-amber-400"
+                              : "text-stone-300 hover:bg-white/10 hover:text-white",
                           )
                         }
                       >

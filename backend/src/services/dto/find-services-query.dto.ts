@@ -39,12 +39,12 @@ export class FindServicesQueryDto {
   @Min(1)
   maxSessionMinutes?: number;
 
-  @ApiPropertyOptional({ minimum: 1, description: 'Sức chứa tối thiểu' })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  minCapacity?: number;
+  // @ApiPropertyOptional({ minimum: 1, description: 'Sức chứa tối thiểu' })
+  // @IsOptional()
+  // @Type(() => Number)
+  // @IsInt()
+  // @Min(1)
+  // minCapacity?: number;
 
   @ApiPropertyOptional({ minimum: 1, default: 1 })
   @IsOptional()
@@ -61,12 +61,12 @@ export class FindServicesQueryDto {
   @Max(100)
   limit?: number = 20;
 
-  @ApiPropertyOptional({ enum: SERVICE_SORT_FIELDS, default: 'createdAt' })
+  @ApiPropertyOptional({ enum: SERVICE_SORT_FIELDS, default: 'name' })
   @IsOptional()
   @IsIn(SERVICE_SORT_FIELDS)
-  sortBy?: (typeof SERVICE_SORT_FIELDS)[number] = 'createdAt';
+  sortBy?: (typeof SERVICE_SORT_FIELDS)[number] = 'name';
 
-  @ApiPropertyOptional({ enum: ['ASC', 'DESC'], default: 'DESC' })
+  @ApiPropertyOptional({ enum: ['ASC', 'DESC'], default: 'ASC' })
   @IsOptional()
   @IsIn(['ASC', 'DESC'])
   sortDir?: 'ASC' | 'DESC' = 'DESC';

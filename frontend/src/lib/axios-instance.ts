@@ -5,7 +5,7 @@ import { useAuthStore } from "@/features/auth/stores/auth-store";
 
 export const AXIOS_INSTANCE = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
-  withCredentials: true, // gửi/nhận HttpOnly cookie (refresh token)
+  withCredentials: true, // có gửi/nhận HttpOnly cookie (chứa refresh token) ko
 });
 
 let isRefreshing = false;

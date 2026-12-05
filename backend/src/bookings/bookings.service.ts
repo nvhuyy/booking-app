@@ -1,4 +1,509 @@
-import { Injectable } from '@nestjs/common';
+
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+
+import {
+  DataSource,
+  QueryFailedError,
+} from 'typeorm';
+
+import { BookingsRepository } from './bookings.repository.js';
+
+import { CreateBookingDto } from './dto/create-booking.dto.js';
+import { ListBookingsDto } from './dto/list-bookings.dto.js';
+import { PaymentWebhookDto } from './dto/payment-webhook.dto.js';
+import { ManualConfirmBookingDto } from './dto/manual-confirm-booking.dto.js';
+
+import type { BookingEntity } from './booking.entity.js';
 
 @Injectable()
-export class BookingsService {}
+export class BookingsService {
+  private readonly PAYMENT_HOLD_MINUTES = 15;
+
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly bookingsRepository: BookingsRepository,
+  ) { }
+
+  // =========================================
+  // CAPACITY
+  // =========================================
+
+  /**
+   * Tính số slot tối đa đang được sử dụng
+   * đồng thời trong khoảng thời gian đặt mới.
+   *
+   * Sweep line algorithm.
+   */
+  private getMaxConcurrentSlots(
+    bookings: BookingEntity[],
+    startTime: Date,
+    endTime: Date,
+  ): number {
+    const events: {
+      time: number;
+      delta: number;
+    }[] = [];
+
+    for (const booking of bookings) {
+      const start = Math.max(
+        startTime.getTime(),
+        booking.startTime.getTime(),
+      );
+
+      const end = Math.min(
+        endTime.getTime(),
+        booking.endTime.getTime(),
+      );
+
+      if (start >= end) {
+        continue;
+      }
+
+      events.push({
+        time: start,
+        delta: booking.numBookingSlot,
+      });
+
+      events.push({
+        time: end,
+        delta: -booking.numBookingSlot,
+      });
+    }
+
+    // Cùng timestamp: xử lý kết thúc trước bắt đầu.
+    events.sort(
+      (a, b) => a.time - b.time || a.delta - b.delta,
+    );
+
+    let current = 0;
+    let maximum = 0;
+
+    for (const event of events) {
+      current += event.delta;
+      maximum = Math.max(maximum, current);
+    }
+
+    return maximum;
+  }
+
+  // =========================================
+  // CREATE BOOKING
+  // =========================================
+
+  async create(
+    customerId: string,
+    dto: CreateBookingDto,
+  ): Promise<BookingEntity> {
+    return this.dataSource.transaction(
+      'READ COMMITTED',
+      async (manager) => {
+        // 1. Lock service.
+        // Serialize các request đặt cùng service.
+
+        const service =
+          await this.bookingsRepository.findServiceForUpdate(
+            dto.serviceId,
+            manager,
+          );
+
+        if (!service) {
+          throw new NotFoundException(
+            'Service không tồn tại',
+          );
+        }
+
+        // 2. Validate start time.
+
+        const now = new Date();
+        const startTime = new Date(dto.startTime);
+
+        if (
+          Number.isNaN(startTime.getTime()) ||
+          startTime <= now
+        ) {
+          throw new BadRequestException(
+            'Thời gian bắt đầu không hợp lệ',
+          );
+        }
+
+        if (
+          !Number.isInteger(dto.numBookingSlot) ||
+          dto.numBookingSlot < 1 ||
+          dto.numBookingSlot > service.capacity
+        ) {
+          throw new BadRequestException(
+            'Số slot đặt không hợp lệ',
+          );
+        }
+
+        if (service.sessionMinutes <= 0) {
+          throw new BadRequestException(
+            'Thời lượng dịch vụ không hợp lệ',
+          );
+        }
+
+        // 3. Lazy update.
+
+        await this.bookingsRepository.lazyUpdateStatuses(
+          service.id,
+          manager,
+        );
+
+        // 4. Calculate end time.
+
+        const endTime = new Date(
+          startTime.getTime() +
+          service.sessionMinutes * 60_000 * dto.numBookingSlot,
+        );
+
+        // 5. Find overlapping bookings.
+
+        const overlapping =
+          await this.bookingsRepository.findOverlappingBookings(
+            service.id,
+            startTime,
+            endTime,
+            manager,
+          );
+
+        // 6. Check maximum concurrent capacity.
+
+        const occupiedSlots = this.getMaxConcurrentSlots(
+          overlapping,
+          startTime,
+          endTime,
+        );
+
+        if (
+          occupiedSlots + dto.numBookingSlot >
+          service.capacity
+        ) {
+          throw new ConflictException(
+            'Khung giờ này không còn đủ chỗ',
+          );
+        }
+
+        // 7. Create booking.
+
+        const expiresAt = new Date(
+          now.getTime() +
+          this.PAYMENT_HOLD_MINUTES * 60_000,
+        );
+
+        return this.bookingsRepository.create(
+          {
+            customerId,
+            serviceId: service.id,
+            startTime,
+            endTime,
+            numBookingSlot: dto.numBookingSlot,
+            priceAtBooking: service.basePrice * dto.numBookingSlot,
+            sessionMinutesAtBooking: service.sessionMinutes,
+            status: 'PENDING_PAYMENT',
+            expiresAt,
+            paymentConfirmationSource: null,
+            paymentTransactionId: null,
+            confirmedByStaffId: null,
+            confirmedAt: null,
+            note: dto.note ?? null,
+            createdAt: now
+          },
+          manager,
+        );
+      },
+    );
+  }
+
+  // =========================================
+  // COMMON CONFIRMATION
+  // =========================================
+
+  /**
+   * Dùng chung cho:
+   * - Webhook payment provider.
+   * - Staff xác nhận thủ công.
+   *
+   * PENDING_PAYMENT -> CONFIRMED
+   */
+  private async confirmBooking(
+    bookingId: string,
+    transactionId: string,
+    amount: number,
+    source: 'WEBHOOK' | 'STAFF',
+    staffId: string | null,
+  ): Promise<BookingEntity> {
+    try {
+      const result = await this.dataSource.transaction(
+        async (manager) => {
+          // 1. Lock booking.
+
+          const booking =
+            await this.bookingsRepository.findByIdForUpdate(
+              bookingId,
+              manager,
+            );
+
+          if (!booking) {
+            throw new NotFoundException(
+              'Booking không tồn tại',
+            );
+          }
+
+          // 2. Validate amount.
+
+          if (booking.priceAtBooking !== amount) {
+            throw new BadRequestException(
+              'Số tiền thanh toán không khớp',
+            );
+          }
+
+          // 3. Idempotency.
+          // Cùng booking + cùng transaction ID.
+
+          if (booking.status === 'CONFIRMED') {
+            if (
+              booking.paymentTransactionId === transactionId
+            ) {
+              return {
+                expired: false,
+                booking,
+              };
+            }
+
+            throw new ConflictException(
+              'Booking đã được xác nhận bằng giao dịch khác',
+            );
+          }
+
+          // 4. Validate status.
+
+          if (booking.status !== 'PENDING_PAYMENT') {
+            throw new ConflictException(
+              'Booking không còn hợp lệ để xác nhận',
+            );
+          }
+
+          // 5. Check expiration.
+
+          if (
+            !booking.expiresAt ||
+            booking.expiresAt <= new Date()
+          ) {
+            booking.status = 'EXPIRED';
+
+            await this.bookingsRepository.save(
+              booking,
+              manager,
+            );
+
+            // Return để transaction commit.
+            // Không throw ở đây.
+
+            return {
+              expired: true,
+              booking: null,
+            };
+          }
+
+          // 6. Confirm.
+
+          booking.status = 'CONFIRMED';
+          booking.expiresAt = null;
+
+          booking.paymentConfirmationSource = source;
+          booking.paymentTransactionId = transactionId;
+          booking.confirmedByStaffId = staffId;
+          booking.confirmedAt = new Date();
+
+          const saved = await this.bookingsRepository.save(
+            booking,
+            manager,
+          );
+
+          return {
+            expired: false,
+            booking: saved,
+          };
+        },
+      );
+
+      if (result.expired || !result.booking) {
+        throw new ConflictException(
+          'Booking đã hết hạn thanh toán. Cần đối soát giao dịch.',
+        );
+      }
+
+      return result.booking;
+    } catch (error) {
+      // PostgreSQL unique violation:
+      // transaction ID đã được sử dụng cho booking khác.
+
+      if (
+        error instanceof QueryFailedError &&
+        (error as any).driverError?.code === '23505'
+      ) {
+        throw new ConflictException(
+          'Mã giao dịch đã được sử dụng',
+        );
+      }
+
+      throw error;
+    }
+  }
+
+  // =========================================
+  // WEBHOOK CONFIRMATION
+  // =========================================
+
+  async confirmByPayment(
+    dto: PaymentWebhookDto,
+  ): Promise<BookingEntity> {
+    return this.confirmBooking(
+      dto.bookingId,
+      dto.transactionId,
+      dto.amount,
+      'WEBHOOK',
+      null,
+    );
+  }
+
+  // =========================================
+  // STAFF MANUAL CONFIRMATION
+  // =========================================
+
+  async confirmByStaff(
+    bookingId: string,
+    staffId: string,
+    dto: ManualConfirmBookingDto,
+  ): Promise<BookingEntity> {
+    return this.confirmBooking(
+      bookingId,
+      dto.transactionId,
+      dto.amount,
+      'STAFF',
+      staffId,
+    );
+  }
+
+  // =========================================
+  // STAFF CANCEL
+  // =========================================
+
+  async cancel(
+    bookingId: string,
+  ): Promise<BookingEntity> {
+    return this.dataSource.transaction(
+      async (manager) => {
+        const booking =
+          await this.bookingsRepository.findByIdForUpdate(
+            bookingId,
+            manager,
+          );
+
+        if (!booking) {
+          throw new NotFoundException(
+            'Booking không tồn tại',
+          );
+        }
+
+        if (
+          ![
+            'PENDING_PAYMENT',
+            'CONFIRMED',
+          ].includes(booking.status)
+        ) {
+          throw new ConflictException(
+            'Booking không thể hủy ở trạng thái hiện tại',
+          );
+        }
+
+        booking.status = 'CANCELLED';
+        booking.expiresAt = null;
+
+        return this.bookingsRepository.save(
+          booking,
+          manager,
+        );
+      },
+    );
+  }
+
+  // =========================================
+  // LIST BY SERVICE
+  // =========================================
+
+  async findByService(
+    serviceId: string,
+    dto: ListBookingsDto,
+  ) {
+    const serviceExists =
+      await this.bookingsRepository.existsService(
+        serviceId,
+      );
+
+    if (!serviceExists) {
+      throw new NotFoundException(
+        'Service không tồn tại',
+      );
+    }
+
+    if (
+      dto.from &&
+      dto.to &&
+      new Date(dto.from) >= new Date(dto.to)
+    ) {
+      throw new BadRequestException(
+        'from phải nhỏ hơn to',
+      );
+    }
+
+    await this.bookingsRepository.lazyUpdateStatuses(
+      serviceId,
+    );
+
+    return this.bookingsRepository.findByService(
+      serviceId,
+      dto,
+    );
+  }
+
+  // =========================================
+  // FIND ONE
+  // =========================================
+
+  async findOne(
+    bookingId: string,
+  ): Promise<BookingEntity> {
+    let booking =
+      await this.bookingsRepository.findById(
+        bookingId,
+      );
+
+    if (!booking) {
+      throw new NotFoundException(
+        'Booking không tồn tại',
+      );
+    }
+
+    await this.bookingsRepository.lazyUpdateStatuses(
+      booking.serviceId,
+    );
+
+    booking = await this.bookingsRepository.findById(
+      bookingId,
+    );
+
+    if (!booking) {
+      throw new NotFoundException(
+        'Booking không tồn tại',
+      );
+    }
+
+    return booking;
+  }
+}

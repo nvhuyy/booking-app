@@ -13,13 +13,13 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
-// import { Can } from '@nestjs/authorization';
+import { Can } from '@nestjs/authorization';
 
 import type { User } from '../users/user.js';
 import { LoginDto, RegisterDto, TokenResponseDto } from './auth.dto.js';
 import { CredentialsService } from './credentials.service.js';
 
-const REFRESH_TOKEN_COOKIE = 'refreshToken';
+const REFRESH_TOKEN_COOKIE_KEY = 'refreshToken';
 
 function getRefreshCookieOptions(): CookieOptions {
   const isProd = process.env.NODE_ENV === 'production';
@@ -80,7 +80,7 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(200)
-  @ApiCookieAuth(REFRESH_TOKEN_COOKIE)
+  @ApiCookieAuth(REFRESH_TOKEN_COOKIE_KEY)
   @ApiOperation({
     summary: 'Đổi refresh token lấy cặp token mới',
     description:
@@ -93,7 +93,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<TokenResponseDto> {
-    const refreshToken: string | undefined = req.cookies?.[REFRESH_TOKEN_COOKIE];
+    const refreshToken: string | undefined = req.cookies?.[REFRESH_TOKEN_COOKIE_KEY];
     if (!refreshToken) {
       throw new UnauthorizedException('Thiếu refresh token trong cookie');
     }
@@ -112,7 +112,7 @@ export class AuthController {
   @Public()
   @Post('logout')
   @HttpCode(204)
-  @ApiCookieAuth(REFRESH_TOKEN_COOKIE)
+  @ApiCookieAuth(REFRESH_TOKEN_COOKIE_KEY)
   @ApiOperation({
     summary: 'Đăng xuất thiết bị hiện tại',
     description: 'Thu hồi cả family của refresh token. Token lạ vẫn trả 204 (RFC 7009).',
@@ -122,7 +122,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const refreshToken: string | undefined = req.cookies?.[REFRESH_TOKEN_COOKIE];
+    const refreshToken: string | undefined = req.cookies?.[REFRESH_TOKEN_COOKIE_KEY];
     if (refreshToken) {
       await this.tokenService.revoke(refreshToken);
     }
@@ -132,7 +132,7 @@ export class AuthController {
   // Đăng xuất mọi thiết bị: cần access token hợp lệ
   @Post('logout-all')
   @HttpCode(204)
-  // @Can.Anyone()
+  @Can.Anyone() // ko giốg @Public()
   @ApiBearerAuth('access-token') // phải trùng tên với addBearerAuth(..., 'access-token') ở main.ts
   @ApiOperation({ summary: 'Đăng xuất mọi thiết bị', description: 'Thu hồi toàn bộ refresh token của user hiện tại.' })
   @ApiNoContentResponse({ description: 'Đã thu hồi tất cả phiên đăng nhập' })
@@ -149,7 +149,7 @@ export class AuthController {
     user: User,
     res: Response,
   ): Promise<TokenResponseDto> {
-    // refreshToken lưu ở server là mặc định ở ram
+    // refreshToken lưu ở server là mặc định ở ram nên nếu dev reload sẽ mất refreshToken
     const tokenPair = await this.tokenService.issue(user.id, {
       method: 'password',
       claims: {
@@ -166,11 +166,11 @@ export class AuthController {
   }
 
   private setRefreshCookie(res: Response, refreshToken: string): void {
-    res.cookie(REFRESH_TOKEN_COOKIE, refreshToken, getRefreshCookieOptions());
+    res.cookie(REFRESH_TOKEN_COOKIE_KEY, refreshToken, getRefreshCookieOptions());
   }
 
   private clearRefreshCookie(res: Response): void {
     const { maxAge: _maxAge, ...clearOptions } = getRefreshCookieOptions();
-    res.clearCookie(REFRESH_TOKEN_COOKIE, clearOptions);
+    res.clearCookie(REFRESH_TOKEN_COOKIE_KEY, clearOptions);
   }
 }

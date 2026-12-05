@@ -6,4 +6,5 @@ export class ServiceDto { // TODO: tách thành các view theo role
   sessionMinutes: number;
   createdAt: Date;
   capacity: number;
+  description: string | null;
 }

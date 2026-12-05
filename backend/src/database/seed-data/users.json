@@ -9,6 +9,10 @@
   },
   {
     "role": "CUSTOMER",
-    "email": "customer@example.com"
+    "email": "customer1@example.com"
+  },
+  {
+    "role": "CUSTOMER",
+    "email": "customer2@example.com"
   }
 ]

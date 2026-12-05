@@ -1,7 +1,7 @@
 // services.repository.ts
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsOrder, FindOptionsWhere, ILike, MoreThanOrEqual, Repository } from 'typeorm';
+import { Between, FindOperator, FindOptionsOrder, FindOptionsWhere, ILike, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
 import { ServiceEntity } from './service.entity.js';
 
 export type CreateServiceData = Pick<
@@ -14,11 +14,11 @@ export type UpdateServiceData = Partial<CreateServiceData>;
 
 export interface FindServicesParams {
   search?: string;
-  // minPrice?: number;
-  // maxPrice?: number;
-  // minSessionMinutes?: number;
-  // maxSessionMinutes?: number;
-  minCapacity?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  minSessionMinutes?: number;
+  maxSessionMinutes?: number;
+  // minCapacity?: number;
   page?: number; // bắt đầu từ 1
   limit?: number;
   sortBy?: 'createdAt' | 'name' | 'basePrice';
@@ -70,15 +70,15 @@ export class ServicesRepository {
     const search = params.search?.trim();
     if (search) where.name = ILike(`%${this.escapeLike(search)}%`);
 
-    // const price = this.range(params.minPrice, params.maxPrice);
-    // if (price) where.basePrice = price;
+    const price = this.range(params.minPrice, params.maxPrice);
+    if (price) where.basePrice = price;
 
-    // const session = this.range(params.minSessionMinutes, params.maxSessionMinutes);
-    // if (session) where.sessionMinutes = session;
+    const session = this.range(params.minSessionMinutes, params.maxSessionMinutes);
+    if (session) where.sessionMinutes = session;
 
-    if (params.minCapacity !== undefined) {
-      where.capacity = MoreThanOrEqual(params.minCapacity);
-    }
+    // if (params.minCapacity !== undefined) {
+    //   where.capacity = MoreThanOrEqual(params.minCapacity);
+    // }
 
     const [items, total] = await this.repo.findAndCount({
       where,
@@ -116,5 +116,12 @@ export class ServicesRepository {
   // Escape ký tự đặc biệt của LIKE để search "100%" không bị hiểu là wildcard
   private escapeLike(value: string): string {
     return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+  }
+
+  private range(min?: number, max?: number): FindOperator<number> | undefined {
+    if (min !== undefined && max !== undefined) return Between(min, max);
+    if (min !== undefined) return MoreThanOrEqual(min);
+    if (max !== undefined) return LessThanOrEqual(max);
+    return undefined;
   }
 }

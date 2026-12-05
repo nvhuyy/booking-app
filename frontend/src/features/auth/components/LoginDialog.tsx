@@ -78,7 +78,7 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
         success: (message) => message,
         error: (error) =>
           error instanceof Error
-            ? error.message
+            ? "Lỗi đăng nhập" //error.message
             : isRegistering
               ? "Đăng ký thất bại. Vui lòng thử lại."
               : "Đăng nhập thất bại. Vui lòng thử lại.",

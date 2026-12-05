@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthenticationModule } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
 
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -29,7 +30,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
         // migrationsRun: process.env.DB_MIGRATIONS_RUN === 'true',
       }),
     }),
-    // PHẢI import Authentication trước Authorization vì
     AuthenticationModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
@@ -41,7 +41,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
         },
       }),
     }),
-    // AuthorizationModule.forRoot(),
+    AuthorizationModule.forRoot(),
     AuthModule,
     UsersModule,
     ServicesModule,
