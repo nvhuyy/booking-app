@@ -133,7 +133,6 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Mật khẩu"
-            minLength={isRegistering ? 12 : undefined}
             required
           />
 

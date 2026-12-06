@@ -8,7 +8,7 @@
 export interface TokenResponseDto {
   accessToken: string;
   /**
-   * Thời gian sống của accessToken tính bằng giây
+   * Thời gian sống của access token tính bằng giây
    * @minimum 1
    */
   expiresIn: number;

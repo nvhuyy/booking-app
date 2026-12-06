@@ -4,23 +4,32 @@
  * Booking App API
  * OpenAPI spec version: 1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { CurrentUserDto } from "../../models";
+import type {
+  CreateManagedUserDto,
+  CurrentUserDto,
+  ManagedUserDto,
+  PaginatedUsersDto,
+  UsersFindAllParams,
+} from "../../models";
 
 import { customInstance } from "../../../mutator/custom-instance";
-import type { ErrorType } from "../../../mutator/custom-instance";
+import type { ErrorType, BodyType } from "../../../mutator/custom-instance";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -166,3 +175,408 @@ export function useUsersMe<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+/**
+ * Chỉ ADMIN có thể xem.
+ * @summary Danh sách người dùng
+ */
+export const usersFindAll = (
+  params?: UsersFindAllParams,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<PaginatedUsersDto>(
+    { url: `/api/users`, method: "GET", params, signal },
+    options,
+  );
+};
+
+export const getUsersFindAllQueryKey = (params?: UsersFindAllParams) => {
+  return [`/api/users`, ...(params ? [params] : [])] as const;
+};
+
+export const getUsersFindAllQueryOptions = <
+  TData = Awaited<ReturnType<typeof usersFindAll>>,
+  TError = ErrorType<void>,
+>(
+  params?: UsersFindAllParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof usersFindAll>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getUsersFindAllQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof usersFindAll>>> = ({
+    signal,
+  }) => usersFindAll(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof usersFindAll>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type UsersFindAllQueryResult = NonNullable<
+  Awaited<ReturnType<typeof usersFindAll>>
+>;
+export type UsersFindAllQueryError = ErrorType<void>;
+
+/**
+ * Chỉ ADMIN có thể xem.
+ * @summary Danh sách người dùng
+ */
+export function useUsersFindAll<
+  TData = Awaited<ReturnType<typeof usersFindAll>>,
+  TError = ErrorType<void>,
+>(
+  params: undefined | UsersFindAllParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof usersFindAll>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersFindAll>>,
+          TError,
+          Awaited<ReturnType<typeof usersFindAll>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Chỉ ADMIN có thể xem.
+ * @summary Danh sách người dùng
+ */
+export function useUsersFindAll<
+  TData = Awaited<ReturnType<typeof usersFindAll>>,
+  TError = ErrorType<void>,
+>(
+  params?: UsersFindAllParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof usersFindAll>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersFindAll>>,
+          TError,
+          Awaited<ReturnType<typeof usersFindAll>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Chỉ ADMIN có thể xem.
+ * @summary Danh sách người dùng
+ */
+export function useUsersFindAll<
+  TData = Awaited<ReturnType<typeof usersFindAll>>,
+  TError = ErrorType<void>,
+>(
+  params?: UsersFindAllParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof usersFindAll>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Chỉ ADMIN có thể xem.
+ * @summary Danh sách người dùng
+ */
+export function useUsersFindAll<
+  TData = Awaited<ReturnType<typeof usersFindAll>>,
+  TError = ErrorType<void>,
+>(
+  params?: UsersFindAllParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof usersFindAll>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getUsersFindAllQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Tạo tài khoản STAFF hoặc ADMIN
+ */
+export const usersCreate = (
+  createManagedUserDto: BodyType<CreateManagedUserDto>,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<ManagedUserDto>(
+    {
+      url: `/api/users`,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      data: createManagedUserDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getUsersCreateMutationKey = () => ["usersCreate"] as const;
+
+export const getUsersCreateMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof usersCreate>>,
+    TError,
+    UsersCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof usersCreate>>,
+  TError,
+  UsersCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUsersCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof usersCreate>>,
+    UsersCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return usersCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UsersCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof usersCreate>>
+>;
+export type UsersCreateMutationBody = BodyType<CreateManagedUserDto>;
+export type UsersCreateMutationError = ErrorType<void>;
+export type UsersCreateMutationVariables = {
+  data: BodyType<CreateManagedUserDto>;
+};
+
+/** @summary Tạo tài khoản STAFF hoặc ADMIN */
+export const useUsersCreate = <TError = ErrorType<void>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof usersCreate>>,
+      TError,
+      UsersCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof usersCreate>>,
+  TError,
+  UsersCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getUsersCreateMutationOptions(options), queryClient);
+};
+/**
+ * @summary Đăng xuất tất cả thiết bị của người dùng
+ */
+export const usersLogoutAll = (
+  id: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>(
+    { url: `/api/users/${id}/logout-all`, method: "POST", signal },
+    options,
+  );
+};
+
+export const getUsersLogoutAllMutationKey = () => ["usersLogoutAll"] as const;
+
+export const getUsersLogoutAllMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof usersLogoutAll>>,
+    TError,
+    UsersLogoutAllMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof usersLogoutAll>>,
+  TError,
+  UsersLogoutAllMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUsersLogoutAllMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof usersLogoutAll>>,
+    UsersLogoutAllMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return usersLogoutAll(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UsersLogoutAllMutationResult = NonNullable<
+  Awaited<ReturnType<typeof usersLogoutAll>>
+>;
+
+export type UsersLogoutAllMutationError = ErrorType<void>;
+export type UsersLogoutAllMutationVariables = { id: string };
+
+/** @summary Đăng xuất tất cả thiết bị của người dùng */
+export const useUsersLogoutAll = <TError = ErrorType<void>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof usersLogoutAll>>,
+      TError,
+      UsersLogoutAllMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof usersLogoutAll>>,
+  TError,
+  UsersLogoutAllMutationVariables,
+  TContext
+> => {
+  return useMutation(getUsersLogoutAllMutationOptions(options), queryClient);
+};
+/**
+ * @summary Xóa người dùng
+ */
+export const usersRemove = (
+  id: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>(
+    { url: `/api/users/${id}`, method: "DELETE", signal },
+    options,
+  );
+};
+
+export const getUsersRemoveMutationKey = () => ["usersRemove"] as const;
+
+export const getUsersRemoveMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof usersRemove>>,
+    TError,
+    UsersRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof usersRemove>>,
+  TError,
+  UsersRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUsersRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof usersRemove>>,
+    UsersRemoveMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return usersRemove(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UsersRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof usersRemove>>
+>;
+
+export type UsersRemoveMutationError = ErrorType<void>;
+export type UsersRemoveMutationVariables = { id: string };
+
+/** @summary Xóa người dùng */
+export const useUsersRemove = <TError = ErrorType<void>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof usersRemove>>,
+      TError,
+      UsersRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof usersRemove>>,
+  TError,
+  UsersRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(getUsersRemoveMutationOptions(options), queryClient);
+};

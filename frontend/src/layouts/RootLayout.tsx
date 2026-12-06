@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   User,
+  Users,
 } from "lucide-react";
 import { useAuthLogout } from "@/api/generated/endpoints/auth/auth";
 import {
@@ -57,6 +58,11 @@ const statisticsNavItem = {
   label: "Thống kê",
   icon: BarChart3,
 };
+const usersNavItem = {
+  to: "/users",
+  label: "Người dùng",
+  icon: Users,
+};
 
 function Brand({ className }: { className?: string }) {
   return (
@@ -91,10 +97,12 @@ export default function RootLayout() {
     currentUser?.roles.some(
       (role) => role === "STAFF" || role === "ADMIN",
     ) ?? false;
+  const isAdmin = currentUser?.roles.includes("ADMIN") ?? false;
   const visibleNavItems = [
     ...navItems,
     ...(isCustomer ? [customerBookingNavItem] : []),
     ...(isStaffOrAdmin ? [statisticsNavItem] : []),
+    ...(isAdmin ? [usersNavItem] : []),
   ];
   const initials = currentUser?.email.slice(0, 3).toUpperCase() ?? "";
 

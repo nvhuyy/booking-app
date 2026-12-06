@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, type OnModuleInit } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PasswordHasher } from '@nestjs/authentication';
 import { QueryFailedError, Repository } from 'typeorm';
@@ -39,6 +39,45 @@ export class UsersRepository { //implements OnModuleInit {
     return (await this.repo.find({ order: { createdAt: 'ASC' } })).map(toUser);
   }
 
+  async findPage({
+    search,
+    role,
+    page = 1,
+    limit = 20,
+  }: {
+    search?: string;
+    role?: Role;
+    page?: number;
+    limit?: number;
+  }): Promise<{ items: UserEntity[]; total: number; page: number; limit: number }> {
+    const safePage = Math.max(page, 1);
+    const safeLimit = Math.min(Math.max(limit, 1), 100);
+    const query = this.repo
+      .createQueryBuilder('user')
+      .orderBy('user.createdAt', 'DESC')
+      .addOrderBy('user.id', 'ASC');
+
+    const trimmedSearch = search?.trim();
+    if (trimmedSearch) {
+      query.andWhere("user.email ILIKE :search ESCAPE '\\\\'", {
+        search: `%${escapeLike(trimmedSearch)}%`,
+      });
+    }
+
+    if (role) {
+      query.andWhere("(',' || user.roles || ',') LIKE :role", {
+        role: `%,${role},%`,
+      });
+    }
+
+    const [items, total] = await query
+      .skip((safePage - 1) * safeLimit)
+      .take(safeLimit)
+      .getManyAndCount();
+
+    return { items, total, page: safePage, limit: safeLimit };
+  }
+
   async findById(id: string): Promise<User | null> {
     const row = await this.repo.findOne({ where: { id } });
     return row ? toUser(row) : null;
@@ -58,10 +97,21 @@ export class UsersRepository { //implements OnModuleInit {
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
     await this.repo.update(id, { passwordHash });
   }
+
+  async delete(id: string): Promise<boolean> {
+    const result = await this.repo.delete({ id });
+    return (result.affected ?? 0) > 0;
+  }
 }
 
 const normalize = (email: string) => email.trim().normalize('NFC').toLowerCase();
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 
 // TODO: đang hơi bị lẫn lộn lớp repo với lớp service
 // Entity -> User thuần: loại bỏ passwordHash trước khi ra khỏi repository
-const toUser = ({ id, email, roles }: UserEntity): User => ({ id, email, roles: [...roles] });
+const toUser = ({ id, email, roles, createdAt }: UserEntity): User => ({
+  id,
+  email,
+  roles: [...roles],
+  createdAt,
+});

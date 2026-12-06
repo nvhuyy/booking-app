@@ -8,11 +8,6 @@
 export interface RegisterDto {
   /** @maxLength 254 */
   email: string;
-  /**
-   * Tối thiểu 12 ký tự, gồm chữ hoa, chữ thường và số
-   * @minLength 12
-   * @maxLength 128
-   * @pattern ^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$
-   */
+  /** @maxLength 128 */
   password: string;
 }

@@ -7,6 +7,7 @@
 import type { CurrentUserDtoRolesItem } from "./currentUserDtoRolesItem";
 
 export interface CurrentUserDto {
+  id: string;
   email: string;
   roles: CurrentUserDtoRolesItem[];
 }
