@@ -4,6 +4,7 @@ import ServicesPage from "@/features/services/routes/ServicesPage";
 import BookingPage from "./features/bookings/routes/BookingPage";
 import ServicePage from "./features/services/routes/ServicePage";
 import CustomerBookingHistoryPage from "./features/bookings/routes/CustomerBookingHistoryPage";
+import StatisticsPage from "./features/statistics/routes/StatisticsPage";
 
 export const router = createBrowserRouter([
   {
@@ -25,6 +26,10 @@ export const router = createBrowserRouter([
       {
         path: "my-bookings",
         element: <CustomerBookingHistoryPage />,
+      },
+      {
+        path: "statistics",
+        element: <StatisticsPage />,
       },
     ],
   },

@@ -13,6 +13,6 @@ export type BookingResponseDtoPaymentConfirmationSource =
   | null;
 
 export const BookingResponseDtoPaymentConfirmationSource = {
-  WEBHOOK: "WEBHOOK",
   STAFF: "STAFF",
+  WEBHOOK: "WEBHOOK",
 } as const;

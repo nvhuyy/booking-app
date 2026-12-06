@@ -47,6 +47,8 @@ import { BookingListResponseDto } from './dto/booking-list-response.dto.js';
 import type { User } from '../users/user.js';
 import { ListCustomerBookingsDto } from './dto/list-customer-bookings.dto.js';
 import { CustomerBookingListResponseDto } from './dto/customer-booking-list-response.dto.js';
+import { GetBookingStatisticsDto } from './dto/get-booking-statistics.dto.js';
+import { BookingStatisticsResponseDto } from './dto/booking-statistics-response.dto.js';
 
 @ApiTags('bookings')
 @Controller()
@@ -135,6 +137,41 @@ export class BookingsController {
     dto: ListBookingsDto,
   ): Promise<BookingListResponseDto> {
     return this.bookingsService.findByService(serviceId, dto);
+  }
+
+  // =========================================
+  // STAFF / ADMIN: BOOKING STATISTICS
+  // =========================================
+
+  @Get('bookings/statistics')
+  @Can(BookingsPolicy, 'manage')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Get booking statistics',
+    description:
+      'STAFF and ADMIN retrieve booking statistics grouped by day, month, status, and service.',
+  })
+  @ApiOkResponse({
+    description: 'Booking statistics retrieved successfully.',
+    type: BookingStatisticsResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid statistics query parameters.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Service not found.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Authentication required.',
+  })
+  @ApiForbiddenResponse({
+    description: 'Insufficient permissions.',
+  })
+  getStatistics(
+    @Query()
+    dto: GetBookingStatisticsDto,
+  ): Promise<BookingStatisticsResponseDto> {
+    return this.bookingsService.getStatistics(dto);
   }
 
   // =========================================

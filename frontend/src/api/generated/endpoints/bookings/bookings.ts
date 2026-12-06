@@ -23,8 +23,10 @@ import type {
 import type {
   BookingListResponseDto,
   BookingResponseDto,
+  BookingStatisticsResponseDto,
   BookingsFindByServiceParams,
   BookingsFindMyBookingsParams,
+  BookingsGetStatisticsParams,
   CreateBookingDto,
   CustomerBookingListResponseDto,
   ManualConfirmBookingDto,
@@ -340,6 +342,182 @@ export function useBookingsFindByService<
     params,
     options,
   );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * STAFF and ADMIN retrieve booking statistics grouped by day, month, status, and service.
+ * @summary Get booking statistics
+ */
+export const bookingsGetStatistics = (
+  params?: BookingsGetStatisticsParams,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<BookingStatisticsResponseDto>(
+    { url: `/api/bookings/statistics`, method: "GET", params, signal },
+    options,
+  );
+};
+
+export const getBookingsGetStatisticsQueryKey = (
+  params?: BookingsGetStatisticsParams,
+) => {
+  return [`/api/bookings/statistics`, ...(params ? [params] : [])] as const;
+};
+
+export const getBookingsGetStatisticsQueryOptions = <
+  TData = Awaited<ReturnType<typeof bookingsGetStatistics>>,
+  TError = ErrorType<void>,
+>(
+  params?: BookingsGetStatisticsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof bookingsGetStatistics>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getBookingsGetStatisticsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof bookingsGetStatistics>>
+  > = ({ signal }) => bookingsGetStatistics(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof bookingsGetStatistics>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type BookingsGetStatisticsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof bookingsGetStatistics>>
+>;
+export type BookingsGetStatisticsQueryError = ErrorType<void>;
+
+/**
+ * STAFF and ADMIN retrieve booking statistics grouped by day, month, status, and service.
+ * @summary Get booking statistics
+ */
+export function useBookingsGetStatistics<
+  TData = Awaited<ReturnType<typeof bookingsGetStatistics>>,
+  TError = ErrorType<void>,
+>(
+  params: undefined | BookingsGetStatisticsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof bookingsGetStatistics>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bookingsGetStatistics>>,
+          TError,
+          Awaited<ReturnType<typeof bookingsGetStatistics>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * STAFF and ADMIN retrieve booking statistics grouped by day, month, status, and service.
+ * @summary Get booking statistics
+ */
+export function useBookingsGetStatistics<
+  TData = Awaited<ReturnType<typeof bookingsGetStatistics>>,
+  TError = ErrorType<void>,
+>(
+  params?: BookingsGetStatisticsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof bookingsGetStatistics>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bookingsGetStatistics>>,
+          TError,
+          Awaited<ReturnType<typeof bookingsGetStatistics>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * STAFF and ADMIN retrieve booking statistics grouped by day, month, status, and service.
+ * @summary Get booking statistics
+ */
+export function useBookingsGetStatistics<
+  TData = Awaited<ReturnType<typeof bookingsGetStatistics>>,
+  TError = ErrorType<void>,
+>(
+  params?: BookingsGetStatisticsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof bookingsGetStatistics>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * STAFF and ADMIN retrieve booking statistics grouped by day, month, status, and service.
+ * @summary Get booking statistics
+ */
+export function useBookingsGetStatistics<
+  TData = Awaited<ReturnType<typeof bookingsGetStatistics>>,
+  TError = ErrorType<void>,
+>(
+  params?: BookingsGetStatisticsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof bookingsGetStatistics>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getBookingsGetStatisticsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,

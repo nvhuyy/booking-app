@@ -11,6 +11,7 @@ describe('BookingsService', () => {
     lazyUpdateStatuses: ReturnType<typeof vi.fn>;
     findByService: ReturnType<typeof vi.fn>;
     findByCustomer: ReturnType<typeof vi.fn>;
+    getStatistics: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -24,6 +25,12 @@ describe('BookingsService', () => {
       findByCustomer: vi.fn().mockResolvedValue({
         items: [],
         meta: { page: 1, limit: 4, total: 0, totalPages: 0 },
+      }),
+      getStatistics: vi.fn().mockResolvedValue({
+        byDay: [],
+        byMonth: [],
+        byStatus: [],
+        byService: [],
       }),
     };
 
@@ -90,6 +97,105 @@ describe('BookingsService', () => {
           to: '2026-12-06T23:00:00.000Z',
           page: 1,
           limit: 4,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('getStatistics', () => {
+    it('aggregates summary, byStatus, and sorted byService metrics', async () => {
+      mockRepository.getStatistics.mockResolvedValue({
+        byDay: [
+          {
+            period: '2026-12-05',
+            totalBookings: 2,
+            paidBookings: 2,
+            pendingBookings: 0,
+            cancelledBookings: 0,
+            totalSlots: 3,
+            revenue: 300000,
+          },
+        ],
+        byMonth: [
+          {
+            period: '2026-12',
+            totalBookings: 4,
+            paidBookings: 2,
+            pendingBookings: 1,
+            cancelledBookings: 1,
+            totalSlots: 6,
+            revenue: 300000,
+          },
+        ],
+        byStatus: [
+          { status: 'CONFIRMED', count: 1, totalSlots: 1, totalAmount: 100000 },
+          { status: 'COMPLETED', count: 1, totalSlots: 2, totalAmount: 200000 },
+          {
+            status: 'PENDING_PAYMENT',
+            count: 1,
+            totalSlots: 2,
+            totalAmount: 150000,
+          },
+          { status: 'CANCELLED', count: 1, totalSlots: 1, totalAmount: 50000 },
+        ],
+        byService: [
+          {
+            serviceId: 'svc-1',
+            serviceName: 'Service A',
+            totalBookings: 1,
+            paidBookings: 1,
+            totalSlots: 1,
+            revenue: 100000,
+          },
+          {
+            serviceId: 'svc-2',
+            serviceName: 'Service B',
+            totalBookings: 3,
+            paidBookings: 1,
+            totalSlots: 5,
+            revenue: 200000,
+          },
+        ],
+      });
+
+      const stats = await service.getStatistics({
+        month: '2026-12',
+        status: 'CONFIRMED',
+      });
+
+      expect(mockRepository.lazyUpdateStatuses).toHaveBeenCalledWith(undefined);
+      expect(stats.summary).toEqual({
+        totalBookings: 4,
+        totalSlots: 6,
+        confirmedRevenue: 300000,
+        pendingRevenue: 150000,
+        paidBookingsCount: 2,
+        cancelledBookingsCount: 1,
+        completionRate: 50,
+        averageBookingValue: 150000,
+      });
+      expect(stats.byStatus).toHaveLength(6);
+      expect(stats.byStatus.find((s) => s.status === 'NO_SHOW')?.count).toBe(0);
+      expect(stats.byService[0].serviceId).toBe('svc-2');
+    });
+
+    it('returns empty statistics without querying DB when from/to does not intersect month', async () => {
+      const stats = await service.getStatistics({
+        from: '2026-11-01',
+        to: '2026-11-10',
+        month: '2026-12',
+      });
+
+      expect(mockRepository.getStatistics).not.toHaveBeenCalled();
+      expect(stats.summary.totalBookings).toBe(0);
+      expect(stats.byStatus).toHaveLength(6);
+    });
+
+    it('rejects invalid from > to range', async () => {
+      await expect(
+        service.getStatistics({
+          from: '2026-12-10',
+          to: '2026-12-05',
         }),
       ).rejects.toThrow(BadRequestException);
     });

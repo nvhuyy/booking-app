@@ -18,6 +18,41 @@ import { ListBookingsDto } from './dto/list-bookings.dto.js';
 import { ListCustomerBookingsDto } from './dto/list-customer-bookings.dto.js';
 import { resolveBookingDateRange } from './booking-date-range.js';
 
+const STATS_TIMEZONE = 'Asia/Ho_Chi_Minh';
+
+export interface BookingStatisticsFilterParams {
+  status?: BookingStatus;
+  from?: Date;
+  to?: Date;
+  serviceId?: string;
+}
+
+export interface RawStatusStatsRow {
+  status: BookingStatus;
+  count: number;
+  totalSlots: number;
+  totalAmount: number;
+}
+
+export interface RawPeriodStatsRow {
+  period: string;
+  totalBookings: number;
+  paidBookings: number;
+  pendingBookings: number;
+  cancelledBookings: number;
+  totalSlots: number;
+  revenue: number;
+}
+
+export interface RawServiceStatsRow {
+  serviceId: string;
+  serviceName: string;
+  totalBookings: number;
+  paidBookings: number;
+  totalSlots: number;
+  revenue: number;
+}
+
 @Injectable()
 export class BookingsRepository {
   constructor(
@@ -326,6 +361,158 @@ export class BookingsRepository {
         total,
         totalPages: Math.ceil(total / dto.limit),
       },
+    };
+  }
+
+  // =========================================
+  // STATISTICS
+  // =========================================
+
+  private createStatisticsQuery(
+    filters: BookingStatisticsFilterParams,
+  ): SelectQueryBuilder<BookingEntity> {
+    const query = this.repository.createQueryBuilder('booking');
+
+    if (filters.status) {
+      query.andWhere('booking.status = :status', {
+        status: filters.status,
+      });
+    }
+
+    if (filters.serviceId) {
+      query.andWhere('booking.serviceId = :serviceId', {
+        serviceId: filters.serviceId,
+      });
+    }
+
+    if (filters.from) {
+      query.andWhere('booking.startTime >= :from', {
+        from: filters.from,
+      });
+    }
+
+    if (filters.to) {
+      query.andWhere('booking.startTime < :to', {
+        to: filters.to,
+      });
+    }
+
+    return query;
+  }
+
+  private async getPeriodStatistics(
+    filters: BookingStatisticsFilterParams,
+    dateFormat: 'YYYY-MM-DD' | 'YYYY-MM',
+  ): Promise<RawPeriodStatsRow[]> {
+    const periodExpr = `to_char(booking.startTime AT TIME ZONE '${STATS_TIMEZONE}', '${dateFormat}')`;
+
+    const rows = await this.createStatisticsQuery(filters)
+      .select(periodExpr, 'period')
+      .addSelect('COUNT(*)', 'totalBookings')
+      .addSelect(
+        `SUM(CASE WHEN booking.status IN ('CONFIRMED', 'COMPLETED') THEN 1 ELSE 0 END)`,
+        'paidBookings',
+      )
+      .addSelect(
+        `SUM(CASE WHEN booking.status = 'PENDING_PAYMENT' THEN 1 ELSE 0 END)`,
+        'pendingBookings',
+      )
+      .addSelect(
+        `SUM(CASE WHEN booking.status IN ('CANCELLED', 'EXPIRED', 'NO_SHOW') THEN 1 ELSE 0 END)`,
+        'cancelledBookings',
+      )
+      .addSelect('COALESCE(SUM(booking.numBookingSlot), 0)', 'totalSlots')
+      .addSelect(
+        `COALESCE(SUM(CASE WHEN booking.status IN ('CONFIRMED', 'COMPLETED') THEN booking.priceAtBooking ELSE 0 END), 0)`,
+        'revenue',
+      )
+      .groupBy(periodExpr)
+      .orderBy(periodExpr, 'ASC')
+      .getRawMany<{
+        period: string;
+        totalBookings: string;
+        paidBookings: string;
+        pendingBookings: string;
+        cancelledBookings: string;
+        totalSlots: string;
+        revenue: string;
+      }>();
+
+    return rows.map((row) => ({
+      period: row.period,
+      totalBookings: Number(row.totalBookings),
+      paidBookings: Number(row.paidBookings),
+      pendingBookings: Number(row.pendingBookings),
+      cancelledBookings: Number(row.cancelledBookings),
+      totalSlots: Number(row.totalSlots),
+      revenue: Number(row.revenue),
+    }));
+  }
+
+  async getStatistics(filters: BookingStatisticsFilterParams): Promise<{
+    byDay: RawPeriodStatsRow[];
+    byMonth: RawPeriodStatsRow[];
+    byStatus: RawStatusStatsRow[];
+    byService: RawServiceStatsRow[];
+  }> {
+    const [byDay, byMonth, rawStatusRows, rawServiceRows] = await Promise.all([
+      this.getPeriodStatistics(filters, 'YYYY-MM-DD'),
+      this.getPeriodStatistics(filters, 'YYYY-MM'),
+      this.createStatisticsQuery(filters)
+        .select('booking.status', 'status')
+        .addSelect('COUNT(*)', 'count')
+        .addSelect('COALESCE(SUM(booking.numBookingSlot), 0)', 'totalSlots')
+        .addSelect('COALESCE(SUM(booking.priceAtBooking), 0)', 'totalAmount')
+        .groupBy('booking.status')
+        .getRawMany<{
+          status: BookingStatus;
+          count: string;
+          totalSlots: string;
+          totalAmount: string;
+        }>(),
+      this.createStatisticsQuery(filters)
+        .innerJoin('booking.service', 'service')
+        .select('booking.serviceId', 'serviceId')
+        .addSelect('service.name', 'serviceName')
+        .addSelect('COUNT(*)', 'totalBookings')
+        .addSelect(
+          `SUM(CASE WHEN booking.status IN ('CONFIRMED', 'COMPLETED') THEN 1 ELSE 0 END)`,
+          'paidBookings',
+        )
+        .addSelect('COALESCE(SUM(booking.numBookingSlot), 0)', 'totalSlots')
+        .addSelect(
+          `COALESCE(SUM(CASE WHEN booking.status IN ('CONFIRMED', 'COMPLETED') THEN booking.priceAtBooking ELSE 0 END), 0)`,
+          'revenue',
+        )
+        .groupBy('booking.serviceId')
+        .addGroupBy('service.name')
+        .getRawMany<{
+          serviceId: string;
+          serviceName: string;
+          totalBookings: string;
+          paidBookings: string;
+          totalSlots: string;
+          revenue: string;
+        }>(),
+    ]);
+
+    return {
+      byDay,
+      byMonth,
+      byStatus: rawStatusRows.map((row) => ({
+        status: row.status,
+        count: Number(row.count),
+        totalSlots: Number(row.totalSlots),
+        totalAmount: Number(row.totalAmount),
+      })),
+      byService: rawServiceRows.map((row) => ({
+        serviceId: row.serviceId,
+        serviceName: row.serviceName,
+        totalBookings: Number(row.totalBookings),
+        paidBookings: Number(row.paidBookings),
+        totalSlots: Number(row.totalSlots),
+        revenue: Number(row.revenue),
+      })),
     };
   }
 }

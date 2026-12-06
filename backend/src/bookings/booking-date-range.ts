@@ -9,7 +9,10 @@ export interface ResolvedBookingDateRange {
   to?: Date;
 }
 
-function getDayBounds(raw: string): { start: Date; nextDay: Date } {
+function getDayBounds(
+  raw: string,
+  defaultOffset = 'Z',
+): { start: Date; nextDay: Date } {
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) {
     return { start: parsed, nextDay: parsed };
@@ -19,7 +22,7 @@ function getDayBounds(raw: string): { start: Date; nextDay: Date } {
 
   if (match && (DATE_ONLY_PATTERN.test(raw) || match[2])) {
     const datePart = match[1];
-    const rawOffset = match[2] ?? 'Z';
+    const rawOffset = match[2] ?? defaultOffset;
     const normalizedOffset =
       rawOffset.toUpperCase() === 'Z' || rawOffset.includes(':')
         ? rawOffset.toUpperCase()
@@ -43,6 +46,24 @@ function getDayBounds(raw: string): { start: Date; nextDay: Date } {
   return { start, nextDay };
 }
 
+function getMonthBounds(month: string): { start: Date; nextMonth: Date } {
+  const [yearStr, monthStr] = month.split('-');
+  const year = Number(yearStr);
+  const monthNum = Number(monthStr);
+
+  const start = new Date(`${yearStr}-${monthStr}-01T00:00:00.000+07:00`);
+  const nextYear = monthNum === 12 ? year + 1 : year;
+  const nextMonthStr = String(monthNum === 12 ? 1 : monthNum + 1).padStart(
+    2,
+    '0',
+  );
+  const nextMonth = new Date(
+    `${nextYear}-${nextMonthStr}-01T00:00:00.000+07:00`,
+  );
+
+  return { start, nextMonth };
+}
+
 /**
  * Normalizes `from` / `to` ISO 8601 strings to calendar-day bounds:
  * - `from`: inclusive start of day (`>= 00:00:00.000`)
@@ -55,5 +76,41 @@ export function resolveBookingDateRange(
   return {
     from: from ? getDayBounds(from).start : undefined,
     to: to ? getDayBounds(to).nextDay : undefined,
+  };
+}
+
+export interface ResolvedStatisticsDateRange extends ResolvedBookingDateRange {
+  isEmptyIntersection: boolean;
+}
+
+/**
+ * Resolves `from`, `to`, and `month` (`YYYY-MM`) filters into `[from, to)` UTC bounds
+ * anchored to `Asia/Ho_Chi_Minh` (`+07:00`) for date-only inputs and months.
+ */
+export function resolveStatisticsDateRange(
+  from?: string,
+  to?: string,
+  month?: string,
+): ResolvedStatisticsDateRange {
+  const rawFrom = from ? getDayBounds(from, '+07:00').start : undefined;
+  const rawTo = to ? getDayBounds(to, '+07:00').nextDay : undefined;
+
+  if (!month) {
+    return {
+      from: rawFrom,
+      to: rawTo,
+      isEmptyIntersection: false,
+    };
+  }
+
+  const { start: monthStart, nextMonth: monthEnd } = getMonthBounds(month);
+  const effectiveFrom =
+    rawFrom && rawFrom > monthStart ? rawFrom : monthStart;
+  const effectiveTo = rawTo && rawTo < monthEnd ? rawTo : monthEnd;
+
+  return {
+    from: effectiveFrom,
+    to: effectiveTo,
+    isEmptyIntersection: effectiveFrom >= effectiveTo,
   };
 }

@@ -1,6 +1,8 @@
+
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+
 import {
   useAuthLogin,
   useAuthRegister,
@@ -25,10 +27,13 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
   const [isRegistering, setIsRegistering] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
   const queryClient = useQueryClient();
   const loginMutation = useAuthLogin();
   const registerMutation = useAuthRegister();
-  const isSubmitting = loginMutation.isPending || registerMutation.isPending;
+
+  const isSubmitting =
+    loginMutation.isPending || registerMutation.isPending;
 
   const resetForm = () => {
     setEmail("");
@@ -45,12 +50,15 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     if (!email.trim() || !password) {
       toast.error("Vui lòng nhập email và mật khẩu.");
       return;
     }
 
-    const request = isRegistering
+    const isRegister = isRegistering;
+
+    const request = isRegister
       ? registerMutation.mutateAsync({
           data: { email: email.trim(), password },
         })
@@ -58,32 +66,31 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
           data: { email: email.trim(), password },
         });
 
-    const pendingRequest = request
-      .then(({ accessToken }) => {
-        useAuthStore.getState().setAccessToken(accessToken);
-        void queryClient.invalidateQueries({
-          queryKey: getUsersMeQueryKey(),
-        });
-        resetForm();
-        onClose();
-        return isRegistering
-          ? "Đăng ký thành công."
-          : "Đăng nhập thành công.";
+    const pendingRequest = request.then(({ accessToken }) => {
+      useAuthStore.getState().setAccessToken(accessToken);
+
+      void queryClient.invalidateQueries({
+        queryKey: getUsersMeQueryKey(),
       });
 
-    toast.promise(
-      pendingRequest,
-      {
-        loading: isRegistering ? "Đang đăng ký..." : "Đang đăng nhập...",
-        success: (message) => message,
-        error: (error) =>
-          error instanceof Error
-            ? "Lỗi đăng nhập" //error.message
-            : isRegistering
-              ? "Đăng ký thất bại. Vui lòng thử lại."
-              : "Đăng nhập thất bại. Vui lòng thử lại.",
-      },
-    );
+      resetForm();
+      onClose();
+
+      return isRegister
+        ? "Đăng ký thành công."
+        : "Đăng nhập thành công.";
+    });
+
+    toast.promise(pendingRequest, {
+      loading: isRegister ? "Đang đăng ký..." : "Đang đăng nhập...",
+      success: (message) => message,
+      error: (error) =>
+        error instanceof Error
+          ? error.message || "Đã xảy ra lỗi. Vui lòng thử lại."
+          : isRegister
+            ? "Đăng ký thất bại. Vui lòng thử lại."
+            : "Đăng nhập thất bại. Vui lòng thử lại.",
+    });
   };
 
   return (
@@ -93,13 +100,22 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
           <DialogTitle>
             {isRegistering ? "Đăng ký tài khoản" : "Đăng nhập"}
           </DialogTitle>
-          {/* <DialogDescription>
-            {isRegistering
-              ? "Tạo tài khoản Booking App bằng email của bạn."
-              : "Đăng nhập vào tài khoản Booking App."}
-          </DialogDescription> */}
         </DialogHeader>
+
         <form className="space-y-3 text-sm" onSubmit={handleSubmit}>
+          {isRegistering && (
+            <>
+              <div className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                <p>
+                  Chỉ khách hàng mới có thể tự đăng ký tài khoản.
+                </p>
+                <p className="mt-1">
+                  Tài khoản nhân viên được cấp bởi quản trị viên.
+                </p>
+              </div>
+            </>
+          )}
+
           <Input
             autoComplete="email"
             type="email"
@@ -108,8 +124,11 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
             placeholder="Email"
             required
           />
+
           <Input
-            autoComplete={isRegistering ? "new-password" : "current-password"}
+            autoComplete={
+              isRegistering ? "new-password" : "current-password"
+            }
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -117,24 +136,34 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
             minLength={isRegistering ? 12 : undefined}
             required
           />
-          {isRegistering && (
+
+          {/* {isRegistering && (
             <p className="text-muted-foreground">
               Mật khẩu cần ít nhất 12 ký tự, gồm chữ hoa, chữ thường và số.
             </p>
-          )}
-          <Button className="w-full" type="submit" disabled={isSubmitting}>
+          )} */}
+
+          <Button
+            className="w-full"
+            type="submit"
+            disabled={isSubmitting}
+          >
             {isSubmitting
               ? "Đang xử lý..."
               : isRegistering
                 ? "Đăng ký"
                 : "Đăng nhập"}
           </Button>
+
           <p className="text-center">
             {isRegistering ? "Đã có tài khoản?" : "Chưa có tài khoản?"}{" "}
             <button
               className="text-blue-600 hover:underline"
               type="button"
-              onClick={() => setIsRegistering((registering) => !registering)}
+              disabled={isSubmitting}
+              onClick={() =>
+                setIsRegistering((registering) => !registering)
+              }
             >
               {isRegistering ? "Đăng nhập" : "Đăng ký"}
             </button>

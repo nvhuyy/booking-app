@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   getBookingsFindByServiceQueryKey,
+  useBookingsCancel,
   useBookingsConfirmByStaff,
 } from "@/api/generated/endpoints/bookings/bookings";
 import type { BookingResponseDto } from "@/api/generated/models";
@@ -35,16 +36,17 @@ interface BookingDetailsDialogProps {
 
 const CONFIRM_FORM_ID = "booking-confirm-form";
 
-function getErrorMessage(error: unknown) {
+function getErrorMessage(
+  error: unknown,
+  fallback: string,
+) {
   if (axios.isAxiosError<{ message?: string | string[] }>(error)) {
     const message = error.response?.data?.message;
     if (typeof message === "string") return message;
     if (Array.isArray(message)) return message.join(", ");
   }
 
-  return error instanceof Error
-    ? error.message
-    : "Không thể duyệt booking. Vui lòng thử lại.";
+  return error instanceof Error ? error.message : fallback;
 }
 
 export default function BookingDetailsDialog({
@@ -56,11 +58,15 @@ export default function BookingDetailsDialog({
 }: BookingDetailsDialogProps) {
   const queryClient = useQueryClient();
   const confirmMutation = useBookingsConfirmByStaff();
+  const cancelMutation = useBookingsCancel();
 
   const [transactionId, setTransactionId] = useState("");
   const [amount, setAmount] = useState(String(booking.priceAtBooking));
 
   const canSubmit = canConfirm && booking.status === "PENDING_PAYMENT";
+  const canCancel =
+    canConfirm &&
+    (booking.status === "PENDING_PAYMENT" || booking.status === "CONFIRMED");
 
   const details: [string, string][] = [
     ["Khách hàng", booking.customer?.email ?? booking.customerId],
@@ -116,7 +122,28 @@ export default function BookingDetailsDialog({
       toast.success("Đã duyệt booking thành công.");
       onOpenChange(false);
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      toast.error(
+        getErrorMessage(error, "Không thể duyệt booking. Vui lòng thử lại."),
+      );
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!window.confirm("Bạn có chắc chắn muốn hủy booking này?")) return;
+
+    try {
+      await cancelMutation.mutateAsync({ id: booking.id });
+
+      await queryClient.invalidateQueries({
+        queryKey: getBookingsFindByServiceQueryKey(serviceId),
+      });
+
+      toast.success("Đã hủy booking thành công.");
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Không thể hủy booking. Vui lòng thử lại."),
+      );
     }
   };
 
@@ -145,7 +172,7 @@ export default function BookingDetailsDialog({
 
           {/* Payment confirmation */}
           {canSubmit && (
-            <section className="space-y-3">
+            <section className="space-y-3 space-x-2">
               <div>
                 <h3 className="text-sm font-semibold">Xác nhận đã thanh toán</h3>
               </div>
@@ -153,7 +180,7 @@ export default function BookingDetailsDialog({
               <form
                 id={CONFIRM_FORM_ID}
                 onSubmit={handleConfirm}
-                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2"
               >
                 <div className="space-y-2">
                   <Label htmlFor="booking-transaction-id" className="text-xs">
@@ -195,6 +222,18 @@ export default function BookingDetailsDialog({
               >
                 {confirmMutation.isPending ? "Đang duyệt..." : "Xác nhận"}
               </Button>
+
+              {canCancel && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleCancel}
+                  disabled={cancelMutation.isPending}
+                >
+                  {cancelMutation.isPending ? "Đang hủy..." : "Hủy"}
+                </Button>
+              )}
             </section>
           )}
         </div>

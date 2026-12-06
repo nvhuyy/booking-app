@@ -22,6 +22,6 @@ export type BookingsFindByServiceParams = {
   status?: BookingsFindByServiceStatus;
   /** Filter bookings starting from this time (ISO 8601). */
   from?: string;
-  /** Filter bookings starting before this time (ISO 8601). */
+  /** Filter bookings starting at or before this time, or on/before this date (ISO 8601). */
   to?: string;
 };

@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Repository, SelectQueryBuilder } from 'typeorm';
 import type { BookingEntity } from './booking.entity.js';
 import { BookingsRepository } from './bookings.repository.js';
-import { resolveBookingDateRange } from './booking-date-range.js';
+import {
+  resolveBookingDateRange,
+  resolveStatisticsDateRange,
+} from './booking-date-range.js';
 
 function createMockQueryBuilder() {
   const andWhere = vi.fn().mockReturnThis();
@@ -94,5 +97,41 @@ describe('BookingsRepository date filters', () => {
     expect(andWhere).toHaveBeenCalledWith('booking.startTime < :to', {
       to: new Date('2026-12-09T00:00:00.000Z'),
     });
+  });
+});
+
+describe('resolveStatisticsDateRange', () => {
+  it('anchors date-only bounds to Asia/Ho_Chi_Minh (+07:00)', () => {
+    const result = resolveStatisticsDateRange('2026-12-06', '2026-12-06');
+
+    expect(result.from).toEqual(new Date('2026-12-06T00:00:00.000+07:00'));
+    expect(result.to).toEqual(new Date('2026-12-07T00:00:00.000+07:00'));
+    expect(result.isEmptyIntersection).toBe(false);
+  });
+
+  it('resolves month bounds in +07:00 including December rollover', () => {
+    const result = resolveStatisticsDateRange(undefined, undefined, '2026-12');
+
+    expect(result.from).toEqual(new Date('2026-12-01T00:00:00.000+07:00'));
+    expect(result.to).toEqual(new Date('2027-01-01T00:00:00.000+07:00'));
+    expect(result.isEmptyIntersection).toBe(false);
+  });
+
+  it('intersects date range with month and detects empty intersection', () => {
+    const overlap = resolveStatisticsDateRange(
+      '2026-11-28',
+      '2026-12-05',
+      '2026-12',
+    );
+    expect(overlap.from).toEqual(new Date('2026-12-01T00:00:00.000+07:00'));
+    expect(overlap.to).toEqual(new Date('2026-12-06T00:00:00.000+07:00'));
+    expect(overlap.isEmptyIntersection).toBe(false);
+
+    const empty = resolveStatisticsDateRange(
+      '2026-11-01',
+      '2026-11-15',
+      '2026-12',
+    );
+    expect(empty.isEmptyIntersection).toBe(true);
   });
 });

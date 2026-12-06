@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  BarChart3,
   CalendarCheck,
   ClipboardList,
   Home,
@@ -51,6 +52,11 @@ const customerBookingNavItem = {
   label: "Lịch sử đặt lịch",
   icon: ClipboardList,
 };
+const statisticsNavItem = {
+  to: "/statistics",
+  label: "Thống kê",
+  icon: BarChart3,
+};
 
 function Brand({ className }: { className?: string }) {
   return (
@@ -81,9 +87,15 @@ export default function RootLayout() {
 
   const isAuthenticated = Boolean(currentUser);
   const isCustomer = currentUser?.roles.includes("CUSTOMER") ?? false;
-  const visibleNavItems = isCustomer
-    ? [...navItems, customerBookingNavItem]
-    : navItems;
+  const isStaffOrAdmin =
+    currentUser?.roles.some(
+      (role) => role === "STAFF" || role === "ADMIN",
+    ) ?? false;
+  const visibleNavItems = [
+    ...navItems,
+    ...(isCustomer ? [customerBookingNavItem] : []),
+    ...(isStaffOrAdmin ? [statisticsNavItem] : []),
+  ];
   const initials = currentUser?.email.slice(0, 3).toUpperCase() ?? "";
 
   const handleLogout = async () => {
@@ -94,6 +106,9 @@ export default function RootLayout() {
       queryClient.removeQueries({ queryKey: getUsersMeQueryKey(), exact: true });
       queryClient.removeQueries({
         queryKey: ["/api/customers/me/bookings"],
+      });
+      queryClient.removeQueries({
+        queryKey: ["/api/bookings/statistics"],
       });
       toast.success("Đã đăng xuất");
       navigate("/", { replace: true });

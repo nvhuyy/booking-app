@@ -18,9 +18,15 @@ import { ListBookingsDto } from './dto/list-bookings.dto.js';
 import { PaymentWebhookDto } from './dto/payment-webhook.dto.js';
 import { ManualConfirmBookingDto } from './dto/manual-confirm-booking.dto.js';
 
-import type { BookingEntity } from './booking.entity.js';
+import type { BookingEntity, BookingStatus } from './booking.entity.js';
 import { ListCustomerBookingsDto } from './dto/list-customer-bookings.dto.js';
-import { resolveBookingDateRange } from './booking-date-range.js';
+import { BOOKING_STATUSES } from './dto/list-bookings.dto.js';
+import { GetBookingStatisticsDto } from './dto/get-booking-statistics.dto.js';
+import { BookingStatisticsResponseDto } from './dto/booking-statistics-response.dto.js';
+import {
+  resolveBookingDateRange,
+  resolveStatisticsDateRange,
+} from './booking-date-range.js';
 
 @Injectable()
 export class BookingsService {
@@ -543,5 +549,171 @@ export class BookingsService {
       customerId,
       dto,
     );
+  }
+
+  // =========================================
+  // STATISTICS (STAFF / ADMIN)
+  // =========================================
+
+  private buildEmptyStatusStats() {
+    return BOOKING_STATUSES.map((status) => ({
+      status,
+      count: 0,
+      totalSlots: 0,
+      totalAmount: 0,
+      percentage: 0,
+    }));
+  }
+
+  async getStatistics(
+    dto: GetBookingStatisticsDto,
+  ): Promise<BookingStatisticsResponseDto> {
+    const rawRange = resolveStatisticsDateRange(dto.from, dto.to);
+
+    if (
+      (rawRange.from && Number.isNaN(rawRange.from.getTime())) ||
+      (rawRange.to && Number.isNaN(rawRange.to.getTime()))
+    ) {
+      throw new BadRequestException('Khoảng thời gian không hợp lệ');
+    }
+
+    if (rawRange.from && rawRange.to && rawRange.from >= rawRange.to) {
+      throw new BadRequestException('from phải nhỏ hơn hoặc bằng to');
+    }
+
+    if (dto.serviceId) {
+      const serviceExists = await this.bookingsRepository.existsService(
+        dto.serviceId,
+      );
+      if (!serviceExists) {
+        throw new NotFoundException('Service không tồn tại');
+      }
+    }
+
+    await this.bookingsRepository.lazyUpdateStatuses(dto.serviceId);
+
+    const { from, to, isEmptyIntersection } = resolveStatisticsDateRange(
+      dto.from,
+      dto.to,
+      dto.month,
+    );
+
+    if (isEmptyIntersection) {
+      return {
+        summary: {
+          totalBookings: 0,
+          totalSlots: 0,
+          confirmedRevenue: 0,
+          pendingRevenue: 0,
+          paidBookingsCount: 0,
+          cancelledBookingsCount: 0,
+          completionRate: 0,
+          averageBookingValue: 0,
+        },
+        byDay: [],
+        byMonth: [],
+        byStatus: this.buildEmptyStatusStats(),
+        byService: [],
+      };
+    }
+
+    const raw = await this.bookingsRepository.getStatistics({
+      status: dto.status,
+      from,
+      to,
+      serviceId: dto.serviceId,
+    });
+
+    const statusMap = new Map<
+      BookingStatus,
+      { count: number; totalSlots: number; totalAmount: number }
+    >();
+    for (const row of raw.byStatus) {
+      statusMap.set(row.status, {
+        count: row.count,
+        totalSlots: row.totalSlots,
+        totalAmount: row.totalAmount,
+      });
+    }
+
+    let totalBookings = 0;
+    let totalSlots = 0;
+    let confirmedRevenue = 0;
+    let pendingRevenue = 0;
+    let paidBookingsCount = 0;
+    let cancelledBookingsCount = 0;
+
+    for (const status of BOOKING_STATUSES) {
+      const row = statusMap.get(status);
+      if (!row) continue;
+
+      totalBookings += row.count;
+      totalSlots += row.totalSlots;
+
+      if (status === 'CONFIRMED' || status === 'COMPLETED') {
+        confirmedRevenue += row.totalAmount;
+        paidBookingsCount += row.count;
+      } else if (status === 'PENDING_PAYMENT') {
+        pendingRevenue += row.totalAmount;
+      } else {
+        cancelledBookingsCount += row.count;
+      }
+    }
+
+    const byStatus = BOOKING_STATUSES.map((status) => {
+      const row = statusMap.get(status);
+      const count = row?.count ?? 0;
+      return {
+        status,
+        count,
+        totalSlots: row?.totalSlots ?? 0,
+        totalAmount: row?.totalAmount ?? 0,
+        percentage:
+          totalBookings > 0
+            ? Number(((count / totalBookings) * 100).toFixed(1))
+            : 0,
+      };
+    });
+
+    return {
+      summary: {
+        totalBookings,
+        totalSlots,
+        confirmedRevenue,
+        pendingRevenue,
+        paidBookingsCount,
+        cancelledBookingsCount,
+        completionRate:
+          totalBookings > 0
+            ? Number(((paidBookingsCount / totalBookings) * 100).toFixed(1))
+            : 0,
+        averageBookingValue:
+          paidBookingsCount > 0
+            ? Math.round(confirmedRevenue / paidBookingsCount)
+            : 0,
+      },
+      byDay: raw.byDay.map((row) => ({
+        date: row.period,
+        totalBookings: row.totalBookings,
+        paidBookings: row.paidBookings,
+        pendingBookings: row.pendingBookings,
+        cancelledBookings: row.cancelledBookings,
+        totalSlots: row.totalSlots,
+        revenue: row.revenue,
+      })),
+      byMonth: raw.byMonth.map((row) => ({
+        month: row.period,
+        totalBookings: row.totalBookings,
+        paidBookings: row.paidBookings,
+        pendingBookings: row.pendingBookings,
+        cancelledBookings: row.cancelledBookings,
+        totalSlots: row.totalSlots,
+        revenue: row.revenue,
+      })),
+      byStatus,
+      byService: [...raw.byService].sort(
+        (a, b) => b.revenue - a.revenue || b.totalBookings - a.totalBookings,
+      ),
+    };
   }
 }
