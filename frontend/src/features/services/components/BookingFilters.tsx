@@ -27,7 +27,7 @@ export default function BookingFiltersPanel({
 }: BookingFiltersProps) {
   return (
     <form
-      className="rounded-xl border bg-white p-4 shadow-sm"
+      className="rounded-xl border bg-white px-4 py-2 shadow-sm"
       onSubmit={(event) => {
         event.preventDefault();
         onApply();

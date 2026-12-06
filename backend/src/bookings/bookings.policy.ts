@@ -26,4 +26,14 @@ export class BookingsPolicy implements PolicyBefore<User> {
   manage(user: User | null): boolean {
     return user?.roles.includes('STAFF') ?? false;
   }
+
+  /**
+   * CUSTOMER được xem booking của chính mình.
+   *
+   * Việc giới hạn customerId được thực hiện ở Service/Repository
+   * thông qua user.id, không nhận customerId từ request.
+   */
+  readOwn(user: User | null): boolean {
+    return user?.roles.includes('CUSTOMER') ?? false;
+  }
 }

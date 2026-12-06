@@ -2,7 +2,14 @@ import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, Home, LogOut, Menu, User } from "lucide-react";
+import {
+  CalendarCheck,
+  ClipboardList,
+  Home,
+  LogOut,
+  Menu,
+  User,
+} from "lucide-react";
 import { useAuthLogout } from "@/api/generated/endpoints/auth/auth";
 import {
   getUsersMeQueryKey,
@@ -39,6 +46,11 @@ import { cn } from "@/lib/utils";
 const appName = "Booking App";
 
 const navItems = [{ to: "/", label: "Trang chủ", icon: Home }];
+const customerBookingNavItem = {
+  to: "/my-bookings",
+  label: "Lịch sử đặt lịch",
+  icon: ClipboardList,
+};
 
 function Brand({ className }: { className?: string }) {
   return (
@@ -68,6 +80,10 @@ export default function RootLayout() {
   const navigate = useNavigate();
 
   const isAuthenticated = Boolean(currentUser);
+  const isCustomer = currentUser?.roles.includes("CUSTOMER") ?? false;
+  const visibleNavItems = isCustomer
+    ? [...navItems, customerBookingNavItem]
+    : navItems;
   const initials = currentUser?.email.slice(0, 3).toUpperCase() ?? "";
 
   const handleLogout = async () => {
@@ -76,6 +92,9 @@ export default function RootLayout() {
       useAuthStore.getState().clearAuth();
       queryClient.setQueryData(getUsersMeQueryKey(), null);
       queryClient.removeQueries({ queryKey: getUsersMeQueryKey(), exact: true });
+      queryClient.removeQueries({
+        queryKey: ["/api/customers/me/bookings"],
+      });
       toast.success("Đã đăng xuất");
       navigate("/", { replace: true });
     } catch (error) {
@@ -119,7 +138,7 @@ export default function RootLayout() {
                   </SheetHeader>
 
                   <nav className="mt-2 flex flex-col gap-1 px-2">
-                    {navItems.map(({ to, label, icon: Icon }) => (
+                    {visibleNavItems.map(({ to, label, icon: Icon }) => (
                       <NavLink
                         key={to}
                         to={to}
@@ -147,7 +166,7 @@ export default function RootLayout() {
 
             {isAuthenticated && (
               <nav className="hidden items-center gap-1 md:flex">
-                {navItems.map(({ to, label }) => (
+                {visibleNavItems.map(({ to, label }) => (
                   <NavLink
                     key={to}
                     to={to}

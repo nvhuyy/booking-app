@@ -7,14 +7,21 @@
 import type { BookingsFindByServiceStatus } from "./bookingsFindByServiceStatus";
 
 export type BookingsFindByServiceParams = {
-  /** @minimum 1 */
+  /**
+   * Page number (default: 1).
+   * @minimum 1
+   */
   page?: number;
   /**
+   * Number of bookings per page (default: 10).
    * @minimum 1
    * @maximum 100
    */
   limit?: number;
+  /** Filter bookings by status. */
   status?: BookingsFindByServiceStatus;
+  /** Filter bookings starting from this time (ISO 8601). */
   from?: string;
+  /** Filter bookings starting before this time (ISO 8601). */
   to?: string;
 };

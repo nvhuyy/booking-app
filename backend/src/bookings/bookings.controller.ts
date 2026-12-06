@@ -45,6 +45,8 @@ import { BookingResponseDto } from './dto/booking-response.dto.js';
 import { BookingListResponseDto } from './dto/booking-list-response.dto.js';
 
 import type { User } from '../users/user.js';
+import { ListCustomerBookingsDto } from './dto/list-customer-bookings.dto.js';
+import { CustomerBookingListResponseDto } from './dto/customer-booking-list-response.dto.js';
 
 @ApiTags('bookings')
 @Controller()
@@ -296,5 +298,41 @@ export class BookingsController {
     @Body() dto: PaymentWebhookDto,
   ): Promise<BookingResponseDto> {
     return this.bookingsService.confirmByPayment(dto);
+  }
+
+  // =========================================
+  // CUSTOMER: LIST MY BOOKINGS
+  // =========================================
+
+  @Get('customers/me/bookings')
+  @Can(BookingsPolicy, 'readOwn')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'List my bookings',
+    description: 'CUSTOMER retrieves their own bookings.',
+  })
+  @ApiOkResponse({
+    description: 'Customer bookings retrieved successfully.',
+    type: CustomerBookingListResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid query parameters.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Authentication required.',
+  })
+  @ApiForbiddenResponse({
+    description: 'Only CUSTOMER can retrieve their own bookings.',
+  })
+  findMyBookings(
+    @CurrentUser() user: User,
+
+    @Query()
+    dto: ListCustomerBookingsDto,
+  ): Promise<CustomerBookingListResponseDto> {
+    return this.bookingsService.findByCustomer(
+      user.id,
+      dto,
+    );
   }
 }

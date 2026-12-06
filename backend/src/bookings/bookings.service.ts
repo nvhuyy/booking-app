@@ -19,6 +19,8 @@ import { PaymentWebhookDto } from './dto/payment-webhook.dto.js';
 import { ManualConfirmBookingDto } from './dto/manual-confirm-booking.dto.js';
 
 import type { BookingEntity } from './booking.entity.js';
+import { ListCustomerBookingsDto } from './dto/list-customer-bookings.dto.js';
+import { resolveBookingDateRange } from './booking-date-range.js';
 
 @Injectable()
 export class BookingsService {
@@ -437,6 +439,29 @@ export class BookingsService {
   // LIST BY SERVICE
   // =========================================
 
+  private validateDateRange(
+    from?: string,
+    to?: string,
+  ): void {
+    const { from: fromDate, to: toDate } =
+      resolveBookingDateRange(from, to);
+
+    if (
+      (fromDate && Number.isNaN(fromDate.getTime())) ||
+      (toDate && Number.isNaN(toDate.getTime()))
+    ) {
+      throw new BadRequestException(
+        'Khoảng thời gian không hợp lệ',
+      );
+    }
+
+    if (fromDate && toDate && fromDate >= toDate) {
+      throw new BadRequestException(
+        'from phải nhỏ hơn hoặc bằng to',
+      );
+    }
+  }
+
   async findByService(
     serviceId: string,
     dto: ListBookingsDto,
@@ -452,15 +477,7 @@ export class BookingsService {
       );
     }
 
-    if (
-      dto.from &&
-      dto.to &&
-      new Date(dto.from) >= new Date(dto.to)
-    ) {
-      throw new BadRequestException(
-        'from phải nhỏ hơn to',
-      );
-    }
+    this.validateDateRange(dto.from, dto.to);
 
     await this.bookingsRepository.lazyUpdateStatuses(
       serviceId,
@@ -505,5 +522,26 @@ export class BookingsService {
     }
 
     return booking;
+  }
+
+  // =========================================
+  // LIST BY CUSTOMER
+  // =========================================
+
+  async findByCustomer(
+    customerId: string,
+    dto: ListCustomerBookingsDto,
+  ) {
+    // 1. Validate date range.
+    this.validateDateRange(dto.from, dto.to);
+
+    // 2. Update expired bookings and completed bookings.
+    await this.bookingsRepository.lazyUpdateStatuses();
+
+    // 3. Retrieve customer bookings.
+    return this.bookingsRepository.findByCustomer(
+      customerId,
+      dto,
+    );
   }
 }

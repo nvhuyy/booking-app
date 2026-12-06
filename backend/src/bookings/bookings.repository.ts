@@ -5,12 +5,18 @@ import { InjectRepository } from '@nestjs/typeorm';
 import {
   EntityManager,
   Repository,
+  SelectQueryBuilder,
 } from 'typeorm';
 
-import { BookingEntity } from './booking.entity.js';
+import {
+  BookingEntity,
+  type BookingStatus,
+} from './booking.entity.js';
 import { ServiceEntity } from '../services/service.entity.js';
 
 import { ListBookingsDto } from './dto/list-bookings.dto.js';
+import { ListCustomerBookingsDto } from './dto/list-customer-bookings.dto.js';
+import { resolveBookingDateRange } from './booking-date-range.js';
 
 @Injectable()
 export class BookingsRepository {
@@ -196,6 +202,41 @@ export class BookingsRepository {
     await completedQuery.execute();
   }
 
+  private applyBookingFilters(
+    query: SelectQueryBuilder<BookingEntity>,
+    filters: {
+      status?: BookingStatus;
+      from?: string;
+      to?: string;
+    },
+  ): void {
+    if (filters.status) {
+      query.andWhere(
+        'booking.status = :status',
+        { status: filters.status },
+      );
+    }
+
+    const { from, to } = resolveBookingDateRange(
+      filters.from,
+      filters.to,
+    );
+
+    if (from) {
+      query.andWhere(
+        'booking.startTime >= :from',
+        { from },
+      );
+    }
+
+    if (to) {
+      query.andWhere(
+        'booking.startTime < :to',
+        { to },
+      );
+    }
+  }
+
   // =========================================
   // LIST BY SERVICE
   // =========================================
@@ -212,6 +253,8 @@ export class BookingsRepository {
       totalPages: number;
     };
   }> {
+    const page = dto.page ?? 1;
+    const limit = dto.limit ?? 10;
     const query = this.repository
       .createQueryBuilder('booking')
       .leftJoin('booking.customer', 'customer')
@@ -223,26 +266,50 @@ export class BookingsRepository {
         serviceId,
       });
 
-    if (dto.status) {
-      query.andWhere(
-        'booking.status = :status',
-        { status: dto.status },
-      );
-    }
+    this.applyBookingFilters(query, dto);
 
-    if (dto.from) {
-      query.andWhere(
-        'booking.startTime >= :from',
-        { from: new Date(dto.from) },
-      );
-    }
+    const [items, total] = await query
+      .orderBy('booking.createdAt', 'DESC')
+      .addOrderBy('booking.startTime', 'DESC')
+      .skip((page - 1) * limit)
+      .take(dto.limit)
+      .getManyAndCount();
 
-    if (dto.to) {
-      query.andWhere(
-        'booking.startTime < :to',
-        { to: new Date(dto.to) },
-      );
-    }
+    return {
+      items,
+      meta: {
+        page: page,
+        limit: limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  // =========================================
+  // LIST BY CUSTOMER
+  // =========================================
+
+  async findByCustomer(
+    customerId: string,
+    dto: ListCustomerBookingsDto,
+  ): Promise<{
+    items: BookingEntity[];
+    meta: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  }> {
+    const query = this.repository
+      .createQueryBuilder('booking')
+      .leftJoinAndSelect('booking.service', 'service')
+      .where('booking.customerId = :customerId', {
+        customerId,
+      });
+
+    this.applyBookingFilters(query, dto);
 
     const [items, total] = await query
       .orderBy('booking.createdAt', 'DESC')

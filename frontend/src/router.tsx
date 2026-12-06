@@ -3,6 +3,7 @@ import RootLayout from "./layouts/RootLayout";
 import ServicesPage from "@/features/services/routes/ServicesPage";
 import BookingPage from "./features/bookings/routes/BookingPage";
 import ServicePage from "./features/services/routes/ServicePage";
+import CustomerBookingHistoryPage from "./features/bookings/routes/CustomerBookingHistoryPage";
 
 export const router = createBrowserRouter([
   {
@@ -20,6 +21,10 @@ export const router = createBrowserRouter([
       {
         path: "services/:serviceId",
         element: <ServicePage />,
+      },
+      {
+        path: "my-bookings",
+        element: <CustomerBookingHistoryPage />,
       },
     ],
   },

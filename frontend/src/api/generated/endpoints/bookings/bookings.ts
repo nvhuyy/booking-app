@@ -24,7 +24,9 @@ import type {
   BookingListResponseDto,
   BookingResponseDto,
   BookingsFindByServiceParams,
+  BookingsFindMyBookingsParams,
   CreateBookingDto,
+  CustomerBookingListResponseDto,
   ManualConfirmBookingDto,
   PaymentWebhookDto,
 } from "../../models";
@@ -151,7 +153,7 @@ export const useBookingsCreate = <TError = ErrorType<void>, TContext = unknown>(
  */
 export const bookingsFindByService = (
   serviceId: string,
-  params: BookingsFindByServiceParams,
+  params?: BookingsFindByServiceParams,
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal,
 ) => {
@@ -181,7 +183,7 @@ export const getBookingsFindByServiceQueryOptions = <
   TError = ErrorType<void>,
 >(
   serviceId: string,
-  params: BookingsFindByServiceParams,
+  params?: BookingsFindByServiceParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -230,7 +232,7 @@ export function useBookingsFindByService<
   TError = ErrorType<void>,
 >(
   serviceId: string,
-  params: BookingsFindByServiceParams,
+  params: undefined | BookingsFindByServiceParams,
   options: {
     query: Partial<
       UseQueryOptions<
@@ -262,7 +264,7 @@ export function useBookingsFindByService<
   TError = ErrorType<void>,
 >(
   serviceId: string,
-  params: BookingsFindByServiceParams,
+  params?: BookingsFindByServiceParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -294,7 +296,7 @@ export function useBookingsFindByService<
   TError = ErrorType<void>,
 >(
   serviceId: string,
-  params: BookingsFindByServiceParams,
+  params?: BookingsFindByServiceParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -318,7 +320,7 @@ export function useBookingsFindByService<
   TError = ErrorType<void>,
 >(
   serviceId: string,
-  params: BookingsFindByServiceParams,
+  params?: BookingsFindByServiceParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -796,3 +798,178 @@ export const useBookingsPaymentWebhook = <
     queryClient,
   );
 };
+/**
+ * CUSTOMER retrieves their own bookings.
+ * @summary List my bookings
+ */
+export const bookingsFindMyBookings = (
+  params: BookingsFindMyBookingsParams,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<CustomerBookingListResponseDto>(
+    { url: `/api/customers/me/bookings`, method: "GET", params, signal },
+    options,
+  );
+};
+
+export const getBookingsFindMyBookingsQueryKey = (
+  params?: BookingsFindMyBookingsParams,
+) => {
+  return [`/api/customers/me/bookings`, ...(params ? [params] : [])] as const;
+};
+
+export const getBookingsFindMyBookingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+  TError = ErrorType<void>,
+>(
+  params: BookingsFindMyBookingsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getBookingsFindMyBookingsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof bookingsFindMyBookings>>
+  > = ({ signal }) => bookingsFindMyBookings(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type BookingsFindMyBookingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof bookingsFindMyBookings>>
+>;
+export type BookingsFindMyBookingsQueryError = ErrorType<void>;
+
+/**
+ * CUSTOMER retrieves their own bookings.
+ * @summary List my bookings
+ */
+export function useBookingsFindMyBookings<
+  TData = Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+  TError = ErrorType<void>,
+>(
+  params: BookingsFindMyBookingsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+          TError,
+          Awaited<ReturnType<typeof bookingsFindMyBookings>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * CUSTOMER retrieves their own bookings.
+ * @summary List my bookings
+ */
+export function useBookingsFindMyBookings<
+  TData = Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+  TError = ErrorType<void>,
+>(
+  params: BookingsFindMyBookingsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+          TError,
+          Awaited<ReturnType<typeof bookingsFindMyBookings>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * CUSTOMER retrieves their own bookings.
+ * @summary List my bookings
+ */
+export function useBookingsFindMyBookings<
+  TData = Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+  TError = ErrorType<void>,
+>(
+  params: BookingsFindMyBookingsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * CUSTOMER retrieves their own bookings.
+ * @summary List my bookings
+ */
+export function useBookingsFindMyBookings<
+  TData = Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+  TError = ErrorType<void>,
+>(
+  params: BookingsFindMyBookingsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof bookingsFindMyBookings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getBookingsFindMyBookingsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
