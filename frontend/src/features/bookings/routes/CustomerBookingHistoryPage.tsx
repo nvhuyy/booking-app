@@ -8,6 +8,7 @@ import {
 } from "@/api/generated/endpoints/bookings/bookings";
 import { useUsersMe } from "@/api/generated/endpoints/users/users";
 import { Button } from "@/components/ui/button";
+import { getUserFacingErrorMessage } from "@/lib/error-messages";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   formatBookingCurrency,
@@ -163,8 +164,10 @@ export default function CustomerBookingHistoryPage() {
           className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive"
         >
           <p>
-            Không thể tải lịch sử đặt lịch:{" "}
-            {error instanceof Error ? error.message : "Vui lòng thử lại."}
+            {getUserFacingErrorMessage(
+              error,
+              "Không thể tải lịch sử đặt lịch. Vui lòng thử lại.",
+            )}
           </p>
           <Button variant="outline" onClick={() => void refetch()}>
             Thử lại

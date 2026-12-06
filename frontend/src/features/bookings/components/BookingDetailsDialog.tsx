@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -19,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getUserFacingErrorMessage } from "@/lib/error-messages";
 
 import {
   formatBookingCurrency,
@@ -35,19 +35,6 @@ interface BookingDetailsDialogProps {
 }
 
 const CONFIRM_FORM_ID = "booking-confirm-form";
-
-function getErrorMessage(
-  error: unknown,
-  fallback: string,
-) {
-  if (axios.isAxiosError<{ message?: string | string[] }>(error)) {
-    const message = error.response?.data?.message;
-    if (typeof message === "string") return message;
-    if (Array.isArray(message)) return message.join(", ");
-  }
-
-  return error instanceof Error ? error.message : fallback;
-}
 
 export default function BookingDetailsDialog({
   booking,
@@ -123,7 +110,10 @@ export default function BookingDetailsDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error(
-        getErrorMessage(error, "Không thể duyệt booking. Vui lòng thử lại."),
+        getUserFacingErrorMessage(
+          error,
+          "Không thể duyệt booking. Vui lòng thử lại.",
+        ),
       );
     }
   };
@@ -142,7 +132,10 @@ export default function BookingDetailsDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error(
-        getErrorMessage(error, "Không thể hủy booking. Vui lòng thử lại."),
+        getUserFacingErrorMessage(
+          error,
+          "Không thể hủy booking. Vui lòng thử lại.",
+        ),
       );
     }
   };

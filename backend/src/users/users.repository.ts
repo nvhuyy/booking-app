@@ -94,6 +94,14 @@ export class UsersRepository { //implements OnModuleInit {
     return row ? { user: toUser(row), passwordHash: row.passwordHash } : null;
   }
 
+  async findPasswordHashById(id: string): Promise<string | null> {
+    const row = await this.repo.findOne({
+      where: { id },
+      select: { id: true, passwordHash: true },
+    });
+    return row?.passwordHash ?? null;
+  }
+
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
     await this.repo.update(id, { passwordHash });
   }

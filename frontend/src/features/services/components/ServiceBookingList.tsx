@@ -11,6 +11,7 @@ import BookingDetailsDialog from "@/features/bookings/components/BookingDetailsD
 import BookingItem from "@/features/bookings/components/BookingItem";
 import BookingFiltersPanel from "./BookingFilters";
 import BookingPagination from "./BookingPagination";
+import { getUserFacingErrorMessage } from "@/lib/error-messages";
 import {
   DEFAULT_BOOKING_FILTERS,
   type BookingFilters,
@@ -21,12 +22,6 @@ const PAGE_LIMIT = 3;
 interface ServiceBookingListProps {
   serviceId: string;
   canConfirmBookings: boolean;
-}
-
-function getErrorMessage(error: unknown) {
-  return error instanceof Error && error.message
-    ? error.message
-    : "Vui lòng thử lại.";
 }
 
 export default function ServiceBookingList({
@@ -115,7 +110,10 @@ export default function ServiceBookingList({
           role="alert"
           className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
         >
-          Không thể tải danh sách lượt đặt: {getErrorMessage(error)}
+          {getUserFacingErrorMessage(
+            error,
+            "Không thể tải danh sách lượt đặt. Vui lòng thử lại.",
+          )}
         </div>
       ) : bookings.length === 0 ? (
         <div className="rounded-xl border bg-white p-8 text-center text-muted-foreground">

@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 
 import type { Role, User } from '../users/user.js';
@@ -34,5 +38,25 @@ export class CredentialsService {
       );
     }
     return found.user;
+  }
+
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    const passwordHash = await this.usersRepository.findPasswordHashById(userId);
+    const isCurrentPasswordValid = await this.passwordHasher.verify(
+      currentPassword,
+      passwordHash ?? undefined,
+    );
+    if (!passwordHash || !isCurrentPasswordValid) {
+      throw new UnauthorizedException('Mật khẩu hiện tại không đúng');
+    }
+
+    await this.usersRepository.updatePasswordHash(
+      userId,
+      await this.passwordHasher.hash(newPassword),
+    );
   }
 }

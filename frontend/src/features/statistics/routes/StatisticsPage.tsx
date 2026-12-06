@@ -7,6 +7,7 @@ import { useBookingsGetStatistics } from "@/api/generated/endpoints/bookings/boo
 import { useListServices } from "@/api/generated/endpoints/services/services";
 import { useUsersMe } from "@/api/generated/endpoints/users/users";
 import { Button } from "@/components/ui/button";
+import { getUserFacingErrorMessage } from "@/lib/error-messages";
 import StatisticsCharts from "../components/StatisticsCharts";
 import StatisticsFiltersPanel from "../components/StatisticsFiltersPanel";
 import StatisticsSummaryCards from "../components/StatisticsSummaryCards";
@@ -141,8 +142,10 @@ export default function StatisticsPage() {
           className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive"
         >
           <p>
-            Không thể tải dữ liệu thống kê:{" "}
-            {error instanceof Error ? error.message : "Vui lòng thử lại."}
+            {getUserFacingErrorMessage(
+              error,
+              "Không thể tải dữ liệu thống kê. Vui lòng thử lại.",
+            )}
           </p>
           <Button variant="outline" onClick={() => void refetch()}>
             Thử lại

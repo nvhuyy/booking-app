@@ -1,0 +1,61 @@
+import { UnauthorizedException } from '@nestjs/common';
+import { PasswordHasher } from '@nestjs/authentication';
+import { Test, TestingModule } from '@nestjs/testing';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { UsersRepository } from '../users/users.repository.js';
+import { CredentialsService } from './credentials.service.js';
+
+describe('CredentialsService', () => {
+  let service: CredentialsService;
+  const usersRepository = {
+    findPasswordHashById: vi.fn(),
+    updatePasswordHash: vi.fn(),
+  };
+  const passwordHasher = {
+    verify: vi.fn(),
+    hash: vi.fn(),
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        CredentialsService,
+        { provide: UsersRepository, useValue: usersRepository },
+        { provide: PasswordHasher, useValue: passwordHasher },
+      ],
+    }).compile();
+
+    service = module.get<CredentialsService>(CredentialsService);
+  });
+
+  it('updates the password hash when the current password is valid', async () => {
+    usersRepository.findPasswordHashById.mockResolvedValue('old-hash');
+    passwordHasher.verify.mockResolvedValue(true);
+    passwordHasher.hash.mockResolvedValue('new-hash');
+
+    await service.changePassword('user-id', 'old-password', 'new-password');
+
+    expect(passwordHasher.verify).toHaveBeenCalledWith(
+      'old-password',
+      'old-hash',
+    );
+    expect(usersRepository.updatePasswordHash).toHaveBeenCalledWith(
+      'user-id',
+      'new-hash',
+    );
+  });
+
+  it('does not change the password when the current password is invalid', async () => {
+    usersRepository.findPasswordHashById.mockResolvedValue('old-hash');
+    passwordHasher.verify.mockResolvedValue(false);
+
+    await expect(
+      service.changePassword('user-id', 'wrong-password', 'new-password'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+
+    expect(usersRepository.updatePasswordHash).not.toHaveBeenCalled();
+    expect(passwordHasher.hash).not.toHaveBeenCalled();
+  });
+});

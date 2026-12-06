@@ -4,23 +4,32 @@
  * Booking App API
  * OpenAPI spec version: 1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { ListServicesParams, PaginatedServicesDto } from "../../models";
+import type {
+  CreateServiceDto,
+  ListServicesParams,
+  PaginatedServicesDto,
+  ServiceDto,
+  UpdateServiceDto,
+} from "../../models";
 
 import { customInstance } from "../../../mutator/custom-instance";
-import type { ErrorType } from "../../../mutator/custom-instance";
+import type { ErrorType, BodyType } from "../../../mutator/custom-instance";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -181,3 +190,265 @@ export function useListServices<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+/**
+ * @summary Tạo dịch vụ mới
+ */
+export const servicesCreate = (
+  createServiceDto: BodyType<CreateServiceDto>,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<ServiceDto>(
+    {
+      url: `/api/services`,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      data: createServiceDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getServicesCreateMutationKey = () => ["servicesCreate"] as const;
+
+export const getServicesCreateMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof servicesCreate>>,
+    TError,
+    ServicesCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof servicesCreate>>,
+  TError,
+  ServicesCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getServicesCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof servicesCreate>>,
+    ServicesCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return servicesCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ServicesCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof servicesCreate>>
+>;
+export type ServicesCreateMutationBody = BodyType<CreateServiceDto>;
+export type ServicesCreateMutationError = ErrorType<void>;
+export type ServicesCreateMutationVariables = {
+  data: BodyType<CreateServiceDto>;
+};
+
+/** @summary Tạo dịch vụ mới */
+export const useServicesCreate = <TError = ErrorType<void>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof servicesCreate>>,
+      TError,
+      ServicesCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof servicesCreate>>,
+  TError,
+  ServicesCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getServicesCreateMutationOptions(options), queryClient);
+};
+/**
+ * @summary Cập nhật dịch vụ
+ */
+export const servicesUpdate = (
+  id: string,
+  updateServiceDto: BodyType<UpdateServiceDto>,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<ServiceDto>(
+    {
+      url: `/api/services/${id}`,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      data: updateServiceDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getServicesUpdateMutationKey = () => ["servicesUpdate"] as const;
+
+export const getServicesUpdateMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof servicesUpdate>>,
+    TError,
+    ServicesUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof servicesUpdate>>,
+  TError,
+  ServicesUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getServicesUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof servicesUpdate>>,
+    ServicesUpdateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return servicesUpdate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ServicesUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof servicesUpdate>>
+>;
+export type ServicesUpdateMutationBody = BodyType<UpdateServiceDto>;
+export type ServicesUpdateMutationError = ErrorType<void>;
+export type ServicesUpdateMutationVariables = {
+  id: string;
+  data: BodyType<UpdateServiceDto>;
+};
+
+/** @summary Cập nhật dịch vụ */
+export const useServicesUpdate = <TError = ErrorType<void>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof servicesUpdate>>,
+      TError,
+      ServicesUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof servicesUpdate>>,
+  TError,
+  ServicesUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getServicesUpdateMutationOptions(options), queryClient);
+};
+/**
+ * @summary Xóa dịch vụ
+ */
+export const servicesRemove = (
+  id: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>(
+    { url: `/api/services/${id}`, method: "DELETE", signal },
+    options,
+  );
+};
+
+export const getServicesRemoveMutationKey = () => ["servicesRemove"] as const;
+
+export const getServicesRemoveMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof servicesRemove>>,
+    TError,
+    ServicesRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof servicesRemove>>,
+  TError,
+  ServicesRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getServicesRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof servicesRemove>>,
+    ServicesRemoveMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return servicesRemove(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ServicesRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof servicesRemove>>
+>;
+
+export type ServicesRemoveMutationError = ErrorType<void>;
+export type ServicesRemoveMutationVariables = { id: string };
+
+/** @summary Xóa dịch vụ */
+export const useServicesRemove = <TError = ErrorType<void>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof servicesRemove>>,
+      TError,
+      ServicesRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof servicesRemove>>,
+  TError,
+  ServicesRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(getServicesRemoveMutationOptions(options), queryClient);
+};

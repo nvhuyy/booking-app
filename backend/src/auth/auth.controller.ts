@@ -16,7 +16,12 @@ import type { CookieOptions, Request, Response } from 'express';
 import { Can } from '@nestjs/authorization';
 
 import type { User } from '../users/user.js';
-import { LoginDto, RegisterDto, TokenResponseDto } from './auth.dto.js';
+import { ChangePasswordDto } from './change-password.dto.js';
+import {
+  LoginDto,
+  RegisterDto,
+  TokenResponseDto,
+} from './auth.dto.js';
 import { CredentialsService } from './credentials.service.js';
 
 const REFRESH_TOKEN_COOKIE_KEY = 'refreshToken';
@@ -73,6 +78,25 @@ export class AuthController {
       throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
     }
     return this.issueAndSetCookie(user, res);
+  }
+
+  @Post('change-password')
+  @HttpCode(204)
+  @Can.Anyone()
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Đổi mật khẩu tài khoản hiện tại' })
+  @ApiNoContentResponse({ description: 'Đổi mật khẩu thành công' })
+  @ApiBadRequestResponse({ description: 'Dữ liệu không hợp lệ' })
+  @ApiUnauthorizedResponse({ description: 'Thiếu access token hoặc mật khẩu hiện tại không đúng' })
+  async changePassword(
+    @CurrentUser('id') userId: string,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<void> {
+    await this.credentialsService.changePassword(
+      userId,
+      dto.currentPassword,
+      dto.newPassword,
+    );
   }
 
   // Refresh token xoay vòng: mỗi token chỉ dùng 1 lần, đổi lấy cặp token mới.

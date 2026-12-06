@@ -13,6 +13,7 @@ import {
 } from "@/api/generated/endpoints/users/users";
 import type { ManagedUserDto, UsersFindAllParams } from "@/api/generated/models";
 import { Button } from "@/components/ui/button";
+import { getUserFacingErrorMessage } from "@/lib/error-messages";
 import CreateUserForm, { type NewManagedUser } from "../components/CreateUserForm";
 import UserFilters, { type UserFilterValues } from "../components/UserFilters";
 import UserPagination from "../components/UserPagination";
@@ -28,10 +29,6 @@ function buildParams(filters: UserFilterValues, page: number): UsersFindAllParam
     page,
     limit: PAGE_LIMIT,
   };
-}
-
-function getErrorMessage(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 export default function UsersPage() {
@@ -72,7 +69,12 @@ export default function UsersPage() {
       await refreshUsers();
       toast.success("Đã tạo người dùng mới.");
     } catch (error) {
-      toast.error(getErrorMessage(error, "Không thể tạo người dùng. Vui lòng thử lại."));
+      toast.error(
+        getUserFacingErrorMessage(
+          error,
+          "Không thể tạo người dùng. Vui lòng thử lại.",
+        ),
+      );
       throw error;
     }
   };
@@ -85,7 +87,12 @@ export default function UsersPage() {
       await logoutAllMutation.mutateAsync({ id: user.id });
       toast.success(`Đã thu hồi mọi phiên đăng nhập của ${user.email}.`);
     } catch (error) {
-      toast.error(getErrorMessage(error, "Không thể đăng xuất tất cả thiết bị."));
+      toast.error(
+        getUserFacingErrorMessage(
+          error,
+          "Không thể đăng xuất tất cả thiết bị.",
+        ),
+      );
     } finally {
       setPendingActionId(undefined);
     }
@@ -103,7 +110,7 @@ export default function UsersPage() {
       await refreshUsers();
       toast.success(`Đã xóa ${user.email}.`);
     } catch (error) {
-      toast.error(getErrorMessage(error, "Không thể xóa người dùng."));
+      toast.error(getUserFacingErrorMessage(error, "Không thể xóa người dùng."));
     } finally {
       setPendingActionId(undefined);
     }
@@ -154,7 +161,12 @@ export default function UsersPage() {
             </div>
           ) : usersQuery.isError ? (
             <div className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
-              <p>{getErrorMessage(usersQuery.error, "Không thể tải danh sách người dùng.")}</p>
+              <p>
+                {getUserFacingErrorMessage(
+                  usersQuery.error,
+                  "Không thể tải danh sách người dùng. Vui lòng thử lại.",
+                )}
+              </p>
               <Button variant="outline" onClick={() => void usersQuery.refetch()}>
                 Thử lại
               </Button>

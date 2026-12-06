@@ -3,7 +3,8 @@
     "name": "Massage body thư giãn",
     "basePrice": 350000,
     "sessionMinutes": 60,
-    "capacity": 4,
+    "capacity": 2,
+    "maxConsecutiveSessions": 3,
     "thumbnailUrl": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=600&h=400&fit=crop",
     "description": "Liệu trình massage toàn thân giúp thư giãn cơ bắp, giảm căng thẳng và cải thiện tuần hoàn máu."
   },
@@ -11,7 +12,8 @@
     "name": "Massage đá nóng",
     "basePrice": 520000,
     "sessionMinutes": 90,
-    "capacity": 4,
+    "capacity": 2,
+    "maxConsecutiveSessions": 2,
     "thumbnailUrl": "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=600&h=400&fit=crop",
     "description": "Sử dụng đá nóng kết hợp kỹ thuật massage chuyên sâu giúp thả lỏng cơ thể và giảm đau nhức."
   },
@@ -19,15 +21,17 @@
     "name": "Massage đôi",
     "basePrice": 900000,
     "sessionMinutes": 90,
-    "capacity": 4,
+    "capacity": 2,
+    "maxConsecutiveSessions": 2,
     "thumbnailUrl": "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=600&h=400&fit=crop",
-    "description": "Trải nghiệm massage thư giãn dành cho hai người trong không gian riêng tư và yên tĩnh."
+    "description": "Trải nghiệm massage dành cho hai người trong không gian riêng tư và yên tĩnh. Giá áp dụng cho một lượt phục vụ hai khách."
   },
   {
     "name": "Chăm sóc da mặt",
     "basePrice": 450000,
-    "sessionMinutes": 75,
-    "capacity": 4,
+    "sessionMinutes": 60,
+    "capacity": 2,
+    "maxConsecutiveSessions": 2,
     "thumbnailUrl": "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=600&h=400&fit=crop",
     "description": "Làm sạch sâu, tẩy tế bào chết và dưỡng ẩm giúp làn da trở nên mềm mại, tươi sáng."
   },
@@ -35,39 +39,44 @@
     "name": "Gội đầu dưỡng sinh",
     "basePrice": 180000,
     "sessionMinutes": 45,
-    "capacity": 4,
+    "capacity": 3,
+    "maxConsecutiveSessions": 3,
     "thumbnailUrl": "https://images.unsplash.com/photo-1562322140-8baeececf3df?w=600&h=400&fit=crop",
     "description": "Gội đầu kết hợp massage đầu, cổ và vai gáy giúp thư giãn tinh thần và giảm căng thẳng."
   },
   {
-    "name": "Cắt tóc nam",
-    "basePrice": 120000,
-    "sessionMinutes": 30,
-    "capacity": 4,
-    "thumbnailUrl": "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&h=400&fit=crop",
-    "description": "Dịch vụ cắt tóc nam chuyên nghiệp, tư vấn kiểu tóc phù hợp với khuôn mặt và phong cách."
-  },
-  {
-    "name": "Nhuộm tóc",
-    "basePrice": 900000,
-    "sessionMinutes": 120,
-    "capacity": 4,
-    "thumbnailUrl": "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=600&h=400&fit=crop",
-    "description": "Tư vấn màu sắc và thực hiện nhuộm tóc bằng sản phẩm chuyên dụng, giúp mái tóc có màu sắc thời trang."
-  },
-  {
-    "name": "Làm móng tay",
+    "name": "Massage cổ vai gáy",
     "basePrice": 200000,
+    "sessionMinutes": 30,
+    "capacity": 3,
+    "maxConsecutiveSessions": 3,
+    "thumbnailUrl": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=600&h=400&fit=crop",
+    "description": "Massage tập trung vùng cổ, vai và gáy giúp thư giãn cơ bắp, giảm cảm giác đau mỏi và căng cứng."
+  },
+  {
+    "name": "Massage trị liệu toàn thân",
+    "basePrice": 550000,
+    "sessionMinutes": 90,
+    "capacity": 2,
+    "maxConsecutiveSessions": 2,
+    "thumbnailUrl": "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=600&h=400&fit=crop",
+    "description": "Liệu trình massage chuyên sâu kết hợp các kỹ thuật tác động lên cơ bắp giúp thư giãn, giảm căng cứng và cải thiện cảm giác đau mỏi."
+  },
+  {
+    "name": "Massage thư giãn bằng tinh dầu",
+    "basePrice": 400000,
     "sessionMinutes": 60,
-    "capacity": 4,
-    "thumbnailUrl": "https://images.unsplash.com/photo-1604654894610-df63bc536371?w=600&h=400&fit=crop",
-    "description": "Chăm sóc móng, tạo hình và sơn móng với nhiều màu sắc, phong cách đa dạng."
+    "capacity": 3,
+    "maxConsecutiveSessions": 3,
+    "thumbnailUrl": "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=600&h=400&fit=crop",
+    "description": "Massage toàn thân kết hợp tinh dầu thiên nhiên giúp thư giãn cơ thể, giảm căng thẳng và mang lại cảm giác dễ chịu."
   },
   {
     "name": "Lớp yoga nhóm",
     "basePrice": 150000,
     "sessionMinutes": 60,
     "capacity": 12,
+    "maxConsecutiveSessions": 1,
     "thumbnailUrl": "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600&h=400&fit=crop",
     "description": "Lớp yoga dành cho nhóm học viên với các bài tập cải thiện sự dẻo dai, cân bằng và sức khỏe."
   },
@@ -75,23 +84,26 @@
     "name": "Massage chân bấm huyệt",
     "basePrice": 250000,
     "sessionMinutes": 45,
-    "capacity": 4,
+    "capacity": 3,
+    "maxConsecutiveSessions": 3,
     "thumbnailUrl": "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&h=400&fit=crop",
     "description": "Massage và bấm huyệt bàn chân giúp thư giãn, giảm mỏi và mang lại cảm giác dễ chịu."
   },
   {
-    "name": "Làm móng chân",
-    "basePrice": 220000,
-    "sessionMinutes": 60,
+    "name": "Ngâm chân thảo dược kết hợp massage",
+    "basePrice": 180000,
+    "sessionMinutes": 45,
     "capacity": 4,
+    "maxConsecutiveSessions": 2,
     "thumbnailUrl": "https://images.unsplash.com/photo-1519014816548-bf5fe059798b?w=600&h=400&fit=crop",
-    "description": "Chăm sóc móng chân, làm sạch da chết và sơn móng theo phong cách yêu thích."
+    "description": "Ngâm chân với thảo dược kết hợp massage giúp thư giãn bàn chân và giảm cảm giác mỏi sau ngày dài."
   },
   {
     "name": "Tẩy tế bào chết toàn thân",
     "basePrice": 480000,
     "sessionMinutes": 60,
-    "capacity": 4,
+    "capacity": 2,
+    "maxConsecutiveSessions": 2,
     "thumbnailUrl": "https://images.unsplash.com/photo-1600334129128-685c5582fd35?w=600&h=400&fit=crop",
     "description": "Tẩy tế bào chết toàn thân giúp loại bỏ lớp da cũ, làm sạch và cải thiện độ mềm mịn của da."
   },
@@ -99,7 +111,8 @@
     "name": "Xông hơi thảo dược",
     "basePrice": 200000,
     "sessionMinutes": 45,
-    "capacity": 6,
+    "capacity": 4,
+    "maxConsecutiveSessions": 2,
     "thumbnailUrl": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=600&h=400&fit=crop",
     "description": "Xông hơi với thảo dược tự nhiên giúp thư giãn cơ thể và mang lại cảm giác thoải mái."
   },
@@ -108,15 +121,17 @@
     "basePrice": 120000,
     "sessionMinutes": 45,
     "capacity": 15,
+    "maxConsecutiveSessions": 1,
     "thumbnailUrl": "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=600&h=400&fit=crop",
     "description": "Lớp thiền nhóm giúp rèn luyện sự tập trung, cân bằng cảm xúc và cải thiện tinh thần."
   },
   {
-    "name": "Gội đầu & sấy tạo kiểu",
-    "basePrice": 160000,
-    "sessionMinutes": 40,
-    "capacity": 4,
-    "thumbnailUrl": "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=600&h=400&fit=crop",
-    "description": "Gội sạch tóc, dưỡng tóc và sấy tạo kiểu giúp mái tóc gọn gàng, bồng bềnh và vào nếp."
+    "name": "Chườm nóng thảo dược toàn thân",
+    "basePrice": 350000,
+    "sessionMinutes": 60,
+    "capacity": 3,
+    "maxConsecutiveSessions": 2,
+    "thumbnailUrl": "https://images.unsplash.com/photo-1600334129128-685c5582fd35?w=600&h=400&fit=crop",
+    "description": "Liệu trình chườm nóng bằng túi thảo dược kết hợp thư giãn cơ thể giúp giảm căng cơ và mang lại cảm giác dễ chịu."
   }
 ]

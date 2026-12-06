@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   ClipboardList,
   Home,
+  KeyRound,
   LogOut,
   Menu,
   User,
@@ -41,11 +42,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import ChangePasswordDialog from "@/features/auth/components/ChangePasswordDialog";
 import LoginDialog from "@/features/auth/components/LoginDialog";
 import { useAuthStore } from "@/features/auth/stores/auth-store";
+import { getUserFacingErrorMessage } from "@/lib/error-messages";
 import { cn } from "@/lib/utils";
 
-const appName = "Booking App";
+const appName = "AuraCare";
 
 const navItems = [{ to: "/", label: "Trang chủ", icon: Home }];
 const customerBookingNavItem = {
@@ -80,6 +83,7 @@ function Brand({ className }: { className?: string }) {
 export default function RootLayout() {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isAccountInfoOpen, setIsAccountInfoOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const accessToken = useAuthStore((state) => state.accessToken);
   const { data: currentUser, isLoading } = useUsersMe({
@@ -121,11 +125,12 @@ export default function RootLayout() {
       toast.success("Đã đăng xuất");
       navigate("/", { replace: true });
     } catch (error) {
-      const message =
-        error instanceof Error && error.message
-          ? error.message
-          : "Không thể đăng xuất lúc này. Vui lòng thử lại.";
-      toast.error(message);
+      toast.error(
+        getUserFacingErrorMessage(
+          error,
+          "Không thể đăng xuất lúc này. Vui lòng thử lại.",
+        ),
+      );
     }
   };
 
@@ -243,6 +248,12 @@ export default function RootLayout() {
                     <User className="size-4" />
                     Thông tin tài khoản
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => setIsChangePasswordOpen(true)}
+                  >
+                    <KeyRound className="size-4" />
+                    Đổi mật khẩu
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onSelect={handleLogout}
@@ -273,6 +284,10 @@ export default function RootLayout() {
       <LoginDialog
         isOpen={isLoginOpen}
         onClose={() => setIsLoginOpen(false)}
+      />
+      <ChangePasswordDialog
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
       />
 
       <Dialog open={isAccountInfoOpen} onOpenChange={setIsAccountInfoOpen}>

@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { getUserFacingErrorMessage } from "@/lib/error-messages";
 
 interface BookingFormProps {
   service: ServiceDto;
@@ -90,21 +91,12 @@ export default function BookingForm({ service }: BookingFormProps) {
       // Điều hướng về danh sách dịch vụ bằng React Router (không reload trang).
       // navigate("/");
     } catch (error) {
-      const apiMessage =
-        error &&
-        typeof error === "object" &&
-        "response" in error &&
-        error.response &&
-        typeof error.response === "object" &&
-        "data" in error.response &&
-        error.response.data &&
-        typeof error.response.data === "object" &&
-        "message" in error.response.data &&
-        typeof error.response.data.message === "string"
-          ? error.response.data.message
-          : "Không thể tạo lịch đặt. Vui lòng kiểm tra lại thông tin và thử lại.";
-
-      toast.error(apiMessage);
+      toast.error(
+        getUserFacingErrorMessage(
+          error,
+          "Không thể tạo lịch đặt. Vui lòng kiểm tra thông tin và thử lại.",
+        ),
+      );
     }
   };
 

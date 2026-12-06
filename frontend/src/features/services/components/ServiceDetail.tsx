@@ -1,12 +1,17 @@
-import { Clock, Users } from "lucide-react";
+import { Clock, Pencil, Trash2, Users } from "lucide-react";
 
 import type { ServiceDto } from "@/api/generated/models";
 
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
 interface ServiceDetailProps {
   service: ServiceDto;
+  isAdmin?: boolean;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  isDeleting?: boolean;
 }
 
 const vndFormatter = new Intl.NumberFormat("vi-VN", {
@@ -16,12 +21,38 @@ const vndFormatter = new Intl.NumberFormat("vi-VN", {
 
 export default function ServiceDetail({
   service,
+  isAdmin,
+  onEdit,
+  onDelete,
+  isDeleting = false,
 }: ServiceDetailProps) {
   return (
     <div className="space-y-6">
-      <h1 className="mt-2 text-3xl font-bold tracking-tight">
-        Thông tin dịch vụ
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="mt-2 text-3xl font-bold tracking-tight">
+          Thông tin dịch vụ
+        </h1>
+        {isAdmin && (
+          <div className="flex gap-2">
+            {onEdit && (
+              <Button variant="outline" onClick={onEdit}>
+                <Pencil className="size-4" />
+                Sửa dịch vụ
+              </Button>
+            )}
+            {onDelete && (
+              <Button
+                variant="destructive"
+                onClick={onDelete}
+                disabled={isDeleting}
+              >
+                <Trash2 className="size-4" />
+                {isDeleting ? "Đang xóa..." : "Xóa dịch vụ"}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
 
       <Card className="overflow-hidden gap-0 py-0">
         <div className="aspect-[16/9] overflow-hidden bg-stone-100">

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/features/auth/stores/auth-store";
+import { getUserFacingErrorMessage } from "@/lib/error-messages";
 
 type Props = {
   isOpen: boolean;
@@ -85,11 +86,12 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
       loading: isRegister ? "Đang đăng ký..." : "Đang đăng nhập...",
       success: (message) => message,
       error: (error) =>
-        error instanceof Error
-          ? error.message || "Đã xảy ra lỗi. Vui lòng thử lại."
-          : isRegister
-            ? "Đăng ký thất bại. Vui lòng thử lại."
-            : "Đăng nhập thất bại. Vui lòng thử lại.",
+        getUserFacingErrorMessage(
+          error,
+          isRegister
+            ? "Không thể tạo tài khoản. Vui lòng thử lại."
+            : "Không thể đăng nhập. Vui lòng thử lại.",
+        ),
     });
   };
 

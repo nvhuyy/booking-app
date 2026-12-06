@@ -8,7 +8,9 @@ export type CreateServiceData = Pick<
   ServiceEntity,
   'name' | 'basePrice' | 'sessionMinutes'
 > &
-  Partial<Pick<ServiceEntity, 'thumbnailUrl' | 'capacity'>>;
+  Partial<
+    Pick<ServiceEntity, 'thumbnailUrl' | 'capacity' | 'description'>
+  >;
 
 export type UpdateServiceData = Partial<CreateServiceData>;
 

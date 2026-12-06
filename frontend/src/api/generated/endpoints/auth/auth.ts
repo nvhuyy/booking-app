@@ -12,7 +12,12 @@ import type {
   UseMutationResult,
 } from "@tanstack/react-query";
 
-import type { LoginDto, RegisterDto, TokenResponseDto } from "../../models";
+import type {
+  ChangePasswordDto,
+  LoginDto,
+  RegisterDto,
+  TokenResponseDto,
+} from "../../models";
 
 import { customInstance } from "../../../mutator/custom-instance";
 import type { ErrorType, BodyType } from "../../../mutator/custom-instance";
@@ -196,6 +201,102 @@ export const useAuthLogin = <TError = ErrorType<void>, TContext = unknown>(
   TContext
 > => {
   return useMutation(getAuthLoginMutationOptions(options), queryClient);
+};
+/**
+ * @summary Đổi mật khẩu tài khoản hiện tại
+ */
+export const authChangePassword = (
+  changePasswordDto: BodyType<ChangePasswordDto>,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>(
+    {
+      url: `/api/auth/change-password`,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      data: changePasswordDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getAuthChangePasswordMutationKey = () =>
+  ["authChangePassword"] as const;
+
+export const getAuthChangePasswordMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authChangePassword>>,
+    TError,
+    AuthChangePasswordMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof authChangePassword>>,
+  TError,
+  AuthChangePasswordMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAuthChangePasswordMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof authChangePassword>>,
+    AuthChangePasswordMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return authChangePassword(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AuthChangePasswordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof authChangePassword>>
+>;
+export type AuthChangePasswordMutationBody = BodyType<ChangePasswordDto>;
+export type AuthChangePasswordMutationError = ErrorType<void>;
+export type AuthChangePasswordMutationVariables = {
+  data: BodyType<ChangePasswordDto>;
+};
+
+/** @summary Đổi mật khẩu tài khoản hiện tại */
+export const useAuthChangePassword = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof authChangePassword>>,
+      TError,
+      AuthChangePasswordMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof authChangePassword>>,
+  TError,
+  AuthChangePasswordMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAuthChangePasswordMutationOptions(options),
+    queryClient,
+  );
 };
 /**
  * Refresh token xoay vòng: mỗi token chỉ dùng 1 lần. Nếu token bị dùng lại, toàn bộ family bị thu hồi.

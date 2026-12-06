@@ -26,21 +26,21 @@ type Props = {
 export default function UserFilters({ values, onChange, onApply, onReset }: Props) {
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border bg-white p-4 shadow-sm sm:flex-row sm:items-end"
+      className="grid grid-cols-1 gap-3 rounded-xl border bg-white p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end"
       onSubmit={(event) => {
         event.preventDefault();
         onApply();
       }}
     >
-      <div className="min-w-0 flex-1 space-y-2">
-        <label className="text-sm font-medium" htmlFor="user-search">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <label className="text-sm font-medium leading-none" htmlFor="user-search">
           Tìm kiếm
         </label>
         <div className="relative">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="user-search"
-            className="pl-9"
+            className="h-9 pl-9"
             value={values.search}
             onChange={(event) => onChange({ ...values, search: event.target.value })}
             maxLength={200}
@@ -49,8 +49,8 @@ export default function UserFilters({ values, onChange, onApply, onReset }: Prop
         </div>
       </div>
 
-      <div className="space-y-2 sm:w-44">
-        <label className="text-sm font-medium" htmlFor="user-role">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <label className="text-sm font-medium leading-none" htmlFor="user-role">
           Vai trò
         </label>
         <Select
@@ -59,7 +59,7 @@ export default function UserFilters({ values, onChange, onApply, onReset }: Prop
             onChange({ ...values, role })
           }
         >
-          <SelectTrigger id="user-role" className="w-full">
+          <SelectTrigger id="user-role" className="h-9 w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -71,9 +71,16 @@ export default function UserFilters({ values, onChange, onApply, onReset }: Prop
         </Select>
       </div>
 
-      <div className="flex gap-2">
-        <Button type="submit">Áp dụng</Button>
-        <Button type="button" variant="outline" onClick={onReset}>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button type="submit" className="h-9 shrink-0 whitespace-nowrap">
+          Áp dụng
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-9 shrink-0 whitespace-nowrap"
+          onClick={onReset}
+        >
           <X className="size-4" />
           Xóa lọc
         </Button>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
 
 import {
   useListServices,
@@ -18,6 +19,8 @@ import ServiceFilters, {
 import ServiceGrid from "../components/ServiceGrid";
 import ServicePagination from "../components/ServicePagination";
 import { useUsersMe } from "@/api/generated/endpoints";
+import { Button } from "@/components/ui/button";
+import ServiceFormDialog from "../components/ServiceFormDialog";
 
 const DEFAULT_FILTERS: ServiceFilterValues = {
   search: "",
@@ -68,6 +71,7 @@ function buildParams(
 }
 
 export default function ServicesPage() {
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const { data: currentUser } = useUsersMe({
     query: {
       retry: false,
@@ -119,19 +123,28 @@ export default function ServicesPage() {
   };
 
   const services = data?.items ?? [];
+  const isAdmin = currentUser?.roles.includes("ADMIN") ?? false;
 
   return (
     <div className="space-y-6">
       {/* Page heading */}
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Danh sách dịch vụ
-        </h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Danh sách dịch vụ
+          </h1>
 
-        {!currentUser && (
-          <p className="text-sm text-muted-foreground">
-            Hãy đăng nhập và lựa chọn dịch vụ phù hợp với nhu cầu của bạn.
-          </p>
+          {!currentUser && (
+            <p className="text-sm text-muted-foreground">
+              Hãy đăng nhập và lựa chọn dịch vụ phù hợp với nhu cầu của bạn.
+            </p>
+          )}
+        </div>
+        {isAdmin && (
+          <Button onClick={() => setIsCreateDialogOpen(true)}>
+            <Plus className="size-4" />
+            Thêm dịch vụ
+          </Button>
         )}
       </div>
 
@@ -201,6 +214,11 @@ export default function ServicesPage() {
           )}
         </section>
       </div>
+
+      <ServiceFormDialog
+        isOpen={isCreateDialogOpen}
+        onClose={() => setIsCreateDialogOpen(false)}
+      />
     </div>
   );
 }
