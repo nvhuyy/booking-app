@@ -1,10 +1,8 @@
 import {
   BadRequestException,
-  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { QueryFailedError } from 'typeorm';
 import { ServiceEntity } from './service.entity.js';
 import { ServiceDto } from './dto/service.dto.js';
 import { CreateServiceDto } from './dto/create-service.dto.js';
@@ -23,7 +21,8 @@ function toServiceDto(entity: ServiceEntity): ServiceDto {
     sessionMinutes: entity.sessionMinutes,
     capacity: entity.capacity,
     createdAt: entity.createdAt,
-    description: entity.description
+    description: entity.description,
+    isActive: entity.isActive,
   };
 }
 
@@ -31,7 +30,10 @@ function toServiceDto(entity: ServiceEntity): ServiceDto {
 export class ServicesService {
   constructor(private readonly servicesRepository: ServicesRepository) { }
 
-  async findAll(query: FindServicesQueryDto): Promise<PaginatedServicesDto> {
+  async findAll(
+    query: FindServicesQueryDto,
+    includeInactive = false,
+  ): Promise<PaginatedServicesDto> {
     this.assertRange('minPrice', query.minPrice, 'maxPrice', query.maxPrice);
     this.assertRange(
       'minSessionMinutes',
@@ -40,7 +42,10 @@ export class ServicesService {
       query.maxSessionMinutes,
     );
 
-    const { items, total, page, limit } = await this.servicesRepository.findAll(query);
+    const { items, total, page, limit } = await this.servicesRepository.findAll({
+      ...query,
+      includeInactive,
+    });
 
     return {
       items: items.map(toServiceDto),
@@ -63,23 +68,12 @@ export class ServicesService {
     return toServiceDto(service);
   }
 
-  async remove(id: string): Promise<void> {
-    try {
-      const deleted = await this.servicesRepository.delete(id);
-      if (!deleted) {
-        throw new NotFoundException('Không tìm thấy dịch vụ');
-      }
-    } catch (error) {
-      if (
-        error instanceof QueryFailedError &&
-        error.driverError?.code === '23503'
-      ) {
-        throw new ConflictException(
-          'Không thể xóa dịch vụ đang có lịch đặt',
-        );
-      }
-      throw error;
+  async setActive(id: string, isActive: boolean): Promise<ServiceDto> {
+    const service = await this.servicesRepository.update(id, { isActive });
+    if (!service) {
+      throw new NotFoundException('Không tìm thấy dịch vụ');
     }
+    return toServiceDto(service);
   }
 
   private assertRange(

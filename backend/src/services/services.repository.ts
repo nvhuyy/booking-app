@@ -12,7 +12,8 @@ export type CreateServiceData = Pick<
     Pick<ServiceEntity, 'thumbnailUrl' | 'capacity' | 'description'>
   >;
 
-export type UpdateServiceData = Partial<CreateServiceData>;
+export type UpdateServiceData = Partial<CreateServiceData> &
+  Partial<Pick<ServiceEntity, 'isActive'>>;
 
 export interface FindServicesParams {
   search?: string;
@@ -25,6 +26,7 @@ export interface FindServicesParams {
   limit?: number;
   sortBy?: 'createdAt' | 'name' | 'basePrice';
   sortDir?: 'ASC' | 'DESC';
+  includeInactive?: boolean;
 }
 
 export interface Paginated<T> {
@@ -42,7 +44,7 @@ export class ServicesRepository {
   ) { }
 
   async create(data: CreateServiceData): Promise<ServiceEntity> {
-    const entity = this.repo.create(data);
+    const entity = this.repo.create({ ...data, isActive: true });
     return this.repo.save(entity);
   }
 
@@ -68,6 +70,7 @@ export class ServicesRepository {
     const order: FindOptionsOrder<ServiceEntity> = { [sortBy]: sortDir, id: 'ASC' };
 
     const where: FindOptionsWhere<ServiceEntity> = {};
+    if (!params.includeInactive) where.isActive = true;
 
     const search = params.search?.trim();
     if (search) where.name = ILike(`%${this.escapeLike(search)}%`);
@@ -103,12 +106,6 @@ export class ServicesRepository {
       if (!result.affected) return null;
     }
     return this.findById(id);
-  }
-
-  /** Trả về true nếu có bản ghi bị xoá. */
-  async delete(id: string): Promise<boolean> {
-    const result = await this.repo.delete({ id });
-    return (result.affected ?? 0) > 0;
   }
 
   exists(id: string): Promise<boolean> {

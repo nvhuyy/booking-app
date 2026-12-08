@@ -1,4 +1,4 @@
-import { LogOut, Trash2 } from "lucide-react";
+import { LogOut, Power } from "lucide-react";
 
 import type { ManagedUserDto } from "@/api/generated/models";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ type Props = {
   currentUserId?: string;
   pendingActionId?: string;
   onLogoutAll: (user: ManagedUserDto) => void;
-  onRemove: (user: ManagedUserDto) => void;
+  onSetActive: (user: ManagedUserDto) => void;
 };
 
 const roleLabels: Record<string, string> = {
@@ -29,7 +29,7 @@ export default function UserTable({
   currentUserId,
   pendingActionId,
   onLogoutAll,
-  onRemove,
+  onSetActive,
 }: Props) {
   if (users.length === 0) {
     return (
@@ -42,11 +42,12 @@ export default function UserTable({
   return (
     <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-180 text-sm">
+        <table className="w-full min-w-220 text-sm">
           <thead className="border-b bg-muted/40 text-left text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">Email</th>
               <th className="px-4 py-3 font-medium">Vai trò</th>
+              <th className="px-4 py-3 font-medium">Trạng thái</th>
               <th className="px-4 py-3 font-medium">Ngày tạo</th>
               <th className="px-4 py-3 text-right font-medium">Thao tác</th>
             </tr>
@@ -55,6 +56,7 @@ export default function UserTable({
             {users.map((user) => {
               const isCurrentUser = user.id === currentUserId;
               const isPending = user.id === pendingActionId;
+              const cannotDeactivateSelf = isCurrentUser && user.isActive;
 
               return (
                 <tr key={user.id} className="hover:bg-muted/30">
@@ -76,6 +78,17 @@ export default function UserTable({
                       ))}
                     </div>
                   </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={
+                        user.isActive
+                          ? "rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200"
+                          : "rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600 ring-1 ring-stone-200"
+                      }
+                    >
+                      {user.isActive ? "Đang hoạt động" : "Đã vô hiệu hóa"}
+                    </span>
+                  </td>
                   <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                     {formatDate(user.createdAt)}
                   </td>
@@ -93,14 +106,18 @@ export default function UserTable({
                       </Button>
                       <Button
                         type="button"
-                        variant="destructive"
+                        variant={user.isActive ? "destructive" : "outline"}
                         size="sm"
-                        disabled={isPending || isCurrentUser}
-                        title={isCurrentUser ? "Không thể tự xóa tài khoản đang đăng nhập" : undefined}
-                        onClick={() => onRemove(user)}
+                        disabled={isPending || cannotDeactivateSelf}
+                        title={
+                          cannotDeactivateSelf
+                            ? "Không thể tự vô hiệu hóa tài khoản đang đăng nhập"
+                            : undefined
+                        }
+                        onClick={() => onSetActive(user)}
                       >
-                        <Trash2 className="size-3.5" />
-                        Xóa
+                        <Power className="size-3.5" />
+                        {user.isActive ? "Vô hiệu hóa" : "Kích hoạt"}
                       </Button>
                     </div>
                   </td>

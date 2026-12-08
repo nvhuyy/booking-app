@@ -23,7 +23,12 @@ export class UsersRepository { //implements OnModuleInit {
   async create(email: string, passwordHash: string, roles: Role[]): Promise<User> {
     try {
       const saved = await this.repo.save(
-        this.repo.create({ email: normalize(email), passwordHash, roles }),
+        this.repo.create({
+          email: normalize(email),
+          passwordHash,
+          roles,
+          isActive: true,
+        }),
       );
       return toUser(saved);
     } catch (err) {
@@ -106,8 +111,8 @@ export class UsersRepository { //implements OnModuleInit {
     await this.repo.update(id, { passwordHash });
   }
 
-  async delete(id: string): Promise<boolean> {
-    const result = await this.repo.delete({ id });
+  async setActive(id: string, isActive: boolean): Promise<boolean> {
+    const result = await this.repo.update({ id }, { isActive });
     return (result.affected ?? 0) > 0;
   }
 }
@@ -117,9 +122,10 @@ const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${ch
 
 // TODO: đang hơi bị lẫn lộn lớp repo với lớp service
 // Entity -> User thuần: loại bỏ passwordHash trước khi ra khỏi repository
-const toUser = ({ id, email, roles, createdAt }: UserEntity): User => ({
+const toUser = ({ id, email, roles, isActive, createdAt }: UserEntity): User => ({
   id,
   email,
   roles: [...roles],
+  isActive,
   createdAt,
 });

@@ -1,9 +1,7 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
-  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -15,12 +13,11 @@ import {
   ApiBearerAuth,
   ApiBadRequestResponse,
   ApiCreatedResponse,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiConflictResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -32,6 +29,7 @@ import { UsersPolicy } from '../users/users.policy.js';
 import { CreateServiceDto } from './dto/create-service.dto.js';
 import { UpdateServiceDto } from './dto/update-service.dto.js';
 import { ServiceDto } from './dto/service.dto.js';
+import { SetServiceActiveDto } from './dto/set-service-active.dto.js';
 
 @ApiTags('services')
 @Controller('services')
@@ -44,6 +42,21 @@ export class ServicesController {
   @ApiOkResponse({ type: PaginatedServicesDto })
   findAll(@Query() query: FindServicesQueryDto): Promise<PaginatedServicesDto> {
     return this.servicesService.findAll(query);
+  }
+
+  @Get('manage')
+  @Can(UsersPolicy, 'manage')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    operationId: 'listManagedServices',
+    summary: 'Danh sách dịch vụ gồm cả dịch vụ vô hiệu hóa',
+  })
+  @ApiOkResponse({ type: PaginatedServicesDto })
+  @ApiForbiddenResponse({ description: 'Chỉ ADMIN có thể truy cập.' })
+  findAllForManagement(
+    @Query() query: FindServicesQueryDto,
+  ): Promise<PaginatedServicesDto> {
+    return this.servicesService.findAll(query, true);
   }
 
   @Post()
@@ -74,17 +87,19 @@ export class ServicesController {
     return this.servicesService.update(id, dto);
   }
 
-  @Delete(':id')
-  @HttpCode(204)
+  @Patch(':id/active')
   @Can(UsersPolicy, 'manage')
   @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: 'Xóa dịch vụ' })
-  @ApiNoContentResponse({ description: 'Đã xóa dịch vụ' })
+  @ApiOperation({ summary: 'Bật hoặc vô hiệu hóa dịch vụ' })
+  @ApiOkResponse({ type: ServiceDto })
+  @ApiBadRequestResponse({ description: 'Trạng thái không hợp lệ' })
   @ApiNotFoundResponse({ description: 'Không tìm thấy dịch vụ' })
-  @ApiConflictResponse({ description: 'Không thể xóa dịch vụ đang có lịch đặt' })
   @ApiUnauthorizedResponse({ description: 'Thiếu hoặc sai access token' })
-  @ApiForbiddenResponse({ description: 'Chỉ ADMIN có thể xóa dịch vụ' })
-  remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.servicesService.remove(id);
+  @ApiForbiddenResponse({ description: 'Chỉ ADMIN có thể quản lý dịch vụ' })
+  setActive(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetServiceActiveDto,
+  ): Promise<ServiceDto> {
+    return this.servicesService.setActive(id, dto.isActive);
   }
 }

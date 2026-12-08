@@ -10,5 +10,6 @@ export interface ManagedUserDto {
   id: string;
   email: string;
   roles: ManagedUserDtoRolesItem[];
+  isActive: boolean;
   createdAt: string;
 }

@@ -1,8 +1,9 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DataSource } from 'typeorm';
+import type { DataSource, EntityManager } from 'typeorm';
 import { BookingsService } from './bookings.service.js';
 import type { BookingsRepository } from './bookings.repository.js';
+import type { CreateBookingDto } from './dto/create-booking.dto.js';
 
 describe('BookingsService', () => {
   let service: BookingsService;
@@ -42,6 +43,30 @@ describe('BookingsService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('rejects new bookings for an inactive service', async () => {
+    const dataSource = {
+      transaction: async (
+        _isolation: 'READ COMMITTED',
+        operation: (manager: EntityManager) => Promise<unknown>,
+      ) => operation({} as EntityManager),
+    } as unknown as DataSource;
+    const repository = {
+      findServiceForUpdate: vi.fn().mockResolvedValue({
+        id: 'service-1',
+        isActive: false,
+      }),
+    } as unknown as BookingsRepository;
+    const inactiveService = new BookingsService(dataSource, repository);
+
+    await expect(
+      inactiveService.create('customer-1', {
+        serviceId: 'service-1',
+        startTime: '2026-12-10T10:00:00.000Z',
+        numBookingSlot: 1,
+      } satisfies CreateBookingDto),
+    ).rejects.toThrow(ConflictException);
   });
 
   describe('findByService date range', () => {

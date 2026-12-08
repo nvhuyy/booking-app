@@ -25,6 +25,7 @@ import type {
   CurrentUserDto,
   ManagedUserDto,
   PaginatedUsersDto,
+  SetUserActiveDto,
   UsersFindAllParams,
 } from "../../models";
 
@@ -500,39 +501,46 @@ export const useUsersLogoutAll = <TError = ErrorType<void>, TContext = unknown>(
   return useMutation(getUsersLogoutAllMutationOptions(options), queryClient);
 };
 /**
- * @summary Xóa người dùng
+ * @summary Bật hoặc vô hiệu hóa tài khoản người dùng
  */
-export const usersRemove = (
+export const usersSetActive = (
   id: string,
+  setUserActiveDto: BodyType<SetUserActiveDto>,
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal,
 ) => {
-  return customInstance<void>(
-    { url: `/api/users/${id}`, method: "DELETE", signal },
+  return customInstance<ManagedUserDto>(
+    {
+      url: `/api/users/${id}/active`,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      data: setUserActiveDto,
+      signal,
+    },
     options,
   );
 };
 
-export const getUsersRemoveMutationKey = () => ["usersRemove"] as const;
+export const getUsersSetActiveMutationKey = () => ["usersSetActive"] as const;
 
-export const getUsersRemoveMutationOptions = <
+export const getUsersSetActiveMutationOptions = <
   TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof usersRemove>>,
+    Awaited<ReturnType<typeof usersSetActive>>,
     TError,
-    UsersRemoveMutationVariables,
+    UsersSetActiveMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof customInstance>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof usersRemove>>,
+  Awaited<ReturnType<typeof usersSetActive>>,
   TError,
-  UsersRemoveMutationVariables,
+  UsersSetActiveMutationVariables,
   TContext
 > => {
-  const mutationKey = getUsersRemoveMutationKey();
+  const mutationKey = getUsersSetActiveMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -542,41 +550,44 @@ export const getUsersRemoveMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof usersRemove>>,
-    UsersRemoveMutationVariables
+    Awaited<ReturnType<typeof usersSetActive>>,
+    UsersSetActiveMutationVariables
   > = (props) => {
-    const { id } = props ?? {};
+    const { id, data } = props ?? {};
 
-    return usersRemove(id, requestOptions);
+    return usersSetActive(id, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type UsersRemoveMutationResult = NonNullable<
-  Awaited<ReturnType<typeof usersRemove>>
+export type UsersSetActiveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof usersSetActive>>
 >;
+export type UsersSetActiveMutationBody = BodyType<SetUserActiveDto>;
+export type UsersSetActiveMutationError = ErrorType<void>;
+export type UsersSetActiveMutationVariables = {
+  id: string;
+  data: BodyType<SetUserActiveDto>;
+};
 
-export type UsersRemoveMutationError = ErrorType<void>;
-export type UsersRemoveMutationVariables = { id: string };
-
-/** @summary Xóa người dùng */
-export const useUsersRemove = <TError = ErrorType<void>, TContext = unknown>(
+/** @summary Bật hoặc vô hiệu hóa tài khoản người dùng */
+export const useUsersSetActive = <TError = ErrorType<void>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof usersRemove>>,
+      Awaited<ReturnType<typeof usersSetActive>>,
       TError,
-      UsersRemoveMutationVariables,
+      UsersSetActiveMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof customInstance>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof usersRemove>>,
+  Awaited<ReturnType<typeof usersSetActive>>,
   TError,
-  UsersRemoveMutationVariables,
+  UsersSetActiveMutationVariables,
   TContext
 > => {
-  return useMutation(getUsersRemoveMutationOptions(options), queryClient);
+  return useMutation(getUsersSetActiveMutationOptions(options), queryClient);
 };

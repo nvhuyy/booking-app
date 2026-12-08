@@ -1,4 +1,4 @@
-import { Clock, Pencil, Trash2, Users } from "lucide-react";
+import { Clock, Pencil, Power, Users } from "lucide-react";
 
 import type { ServiceDto } from "@/api/generated/models";
 
@@ -10,8 +10,8 @@ interface ServiceDetailProps {
   service: ServiceDto;
   isAdmin?: boolean;
   onEdit?: () => void;
-  onDelete?: () => void;
-  isDeleting?: boolean;
+  onToggleActive?: () => void;
+  isTogglingActive?: boolean;
 }
 
 const vndFormatter = new Intl.NumberFormat("vi-VN", {
@@ -23,8 +23,8 @@ export default function ServiceDetail({
   service,
   isAdmin,
   onEdit,
-  onDelete,
-  isDeleting = false,
+  onToggleActive,
+  isTogglingActive = false,
 }: ServiceDetailProps) {
   return (
     <div className="space-y-6">
@@ -40,19 +40,34 @@ export default function ServiceDetail({
                 Sửa dịch vụ
               </Button>
             )}
-            {onDelete && (
+            {onToggleActive && (
               <Button
-                variant="destructive"
-                onClick={onDelete}
-                disabled={isDeleting}
+                variant={service.isActive ? "destructive" : "outline"}
+                onClick={onToggleActive}
+                disabled={isTogglingActive}
               >
-                <Trash2 className="size-4" />
-                {isDeleting ? "Đang xóa..." : "Xóa dịch vụ"}
+                <Power className="size-4" />
+                {isTogglingActive
+                  ? "Đang cập nhật..."
+                  : service.isActive
+                    ? "Vô hiệu hóa"
+                    : "Kích hoạt"}
               </Button>
             )}
           </div>
         )}
       </div>
+      {isAdmin && (
+        <p
+          className={
+            service.isActive
+              ? "text-sm font-medium text-emerald-700"
+              : "text-sm font-medium text-stone-600"
+          }
+        >
+          {service.isActive ? "Đang hoạt động" : "Đã vô hiệu hóa"}
+        </p>
+      )}
 
       <Card className="overflow-hidden gap-0 py-0">
         <div className="aspect-[16/9] overflow-hidden bg-stone-100">

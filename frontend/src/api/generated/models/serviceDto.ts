@@ -6,6 +6,7 @@
  */
 
 export interface ServiceDto {
+  isActive: boolean;
   id: string;
   /** @nullable */
   thumbnailUrl: string | null;

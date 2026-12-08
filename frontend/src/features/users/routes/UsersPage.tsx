@@ -9,7 +9,7 @@ import {
   useUsersFindAll,
   useUsersLogoutAll,
   useUsersMe,
-  useUsersRemove,
+  useUsersSetActive,
 } from "@/api/generated/endpoints/users/users";
 import type { ManagedUserDto, UsersFindAllParams } from "@/api/generated/models";
 import { Button } from "@/components/ui/button";
@@ -51,7 +51,7 @@ export default function UsersPage() {
   });
   const createMutation = useUsersCreate();
   const logoutAllMutation = useUsersLogoutAll();
-  const removeMutation = useUsersRemove();
+  const setActiveMutation = useUsersSetActive();
 
   if (isLoadingCurrentUser) {
     return <p className="text-sm text-muted-foreground">Đang kiểm tra quyền truy cập...</p>;
@@ -98,19 +98,32 @@ export default function UsersPage() {
     }
   };
 
-  const handleRemove = async (user: ManagedUserDto) => {
-    if (!window.confirm(`Xóa người dùng ${user.email}? Thao tác này không thể hoàn tác.`)) return;
+  const handleSetActive = async (user: ManagedUserDto) => {
+    const isActive = !user.isActive;
+    const confirmation = isActive
+      ? `Kích hoạt tài khoản ${user.email}?`
+      : `Vô hiệu hóa tài khoản ${user.email}? Người dùng sẽ không thể đăng nhập và các phiên refresh sẽ bị thu hồi.`;
+    if (!window.confirm(confirmation)) return;
 
     setPendingActionId(user.id);
     try {
-      await removeMutation.mutateAsync({ id: user.id });
-      if ((usersQuery.data?.items.length ?? 0) === 1 && page > 1) {
-        setPage((currentPage) => currentPage - 1);
-      }
+      await setActiveMutation.mutateAsync({
+        id: user.id,
+        data: { isActive },
+      });
       await refreshUsers();
-      toast.success(`Đã xóa ${user.email}.`);
+      toast.success(
+        isActive
+          ? `Đã kích hoạt ${user.email}.`
+          : `Đã vô hiệu hóa ${user.email}.`,
+      );
     } catch (error) {
-      toast.error(getUserFacingErrorMessage(error, "Không thể xóa người dùng."));
+      toast.error(
+        getUserFacingErrorMessage(
+          error,
+          "Không thể cập nhật trạng thái người dùng.",
+        ),
+      );
     } finally {
       setPendingActionId(undefined);
     }
@@ -178,7 +191,7 @@ export default function UsersPage() {
                 currentUserId={currentUser?.id}
                 pendingActionId={pendingActionId}
                 onLogoutAll={(user) => void handleLogoutAll(user)}
-                onRemove={(user) => void handleRemove(user)}
+                onSetActive={(user) => void handleSetActive(user)}
               />
               {data && (
                 <UserPagination

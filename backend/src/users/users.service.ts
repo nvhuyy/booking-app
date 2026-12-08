@@ -1,6 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
-import { QueryFailedError } from 'typeorm';
 
 import type { User } from './user.js';
 import { CreateManagedUserDto } from './dto/create-managed-user.dto.js';
@@ -42,24 +41,32 @@ export class UsersService {
     await this.tokenService.revokeAll(id);
   }
 
-  async remove(id: string, actorId: string): Promise<void> {
-    if (id === actorId) {
-      throw new ConflictException('Không thể xóa tài khoản quản trị đang đăng nhập');
+  async setActive(
+    id: string,
+    isActive: boolean,
+    actorId: string,
+  ): Promise<ManagedUserDto> {
+    if (id === actorId && !isActive) {
+      throw new ConflictException(
+        'Không thể vô hiệu hóa tài khoản đang đăng nhập',
+      );
     }
 
-    await this.getManagedUser(id);
-
-    try {
-      const deleted = await this.usersRepository.delete(id);
-      if (!deleted) throw new NotFoundException('Không tìm thấy người dùng');
-    } catch (error) {
-      if (error instanceof QueryFailedError && (error as any).driverError?.code === '23503') {
-        throw new ConflictException('Không thể xóa người dùng đang có lịch đặt');
-      }
-      throw error;
+    const user = await this.getManagedUser(id);
+    if (user.isActive === isActive) {
+      return user;
     }
 
-    await this.tokenService.revokeAll(id);
+    const updated = await this.usersRepository.setActive(id, isActive);
+    if (!updated) {
+      throw new NotFoundException('Không tìm thấy người dùng');
+    }
+
+    if (!isActive) {
+      await this.tokenService.revokeAll(id);
+    }
+
+    return { ...user, isActive };
   }
 
   private async getManagedUser(id: string): Promise<ManagedUserDto> {
@@ -74,6 +81,7 @@ function toManagedUserDto(user: User): ManagedUserDto {
     id: user.id,
     email: user.email,
     roles: user.roles,
+    isActive: user.isActive,
     createdAt: user.createdAt,
   };
 }

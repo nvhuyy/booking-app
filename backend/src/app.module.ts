@@ -37,7 +37,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
           key: configService.getOrThrow<string>('JWT_SECRET'),
           issuer: 'https://api.example.com',
           audience: 'web-app',
-          ttl: '15m',
+          ttl: '10m',
         },
       }),
     }),

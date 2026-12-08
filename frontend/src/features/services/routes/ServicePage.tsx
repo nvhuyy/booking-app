@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import type { ServiceDto } from "@/api/generated/models";
 import {
+  getListManagedServicesQueryKey,
   getListServicesQueryKey,
-  useServicesRemove,
+  useServicesSetActive,
 } from "@/api/generated/endpoints/services/services";
 import { useUsersMe } from "@/api/generated/endpoints/users/users";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,6 @@ interface ServiceLocationState {
 export default function ServicePage() {
   const { serviceId } = useParams();
   const location = useLocation();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const state = location.state as ServiceLocationState | null;
   const routeService = state?.service;
@@ -36,31 +36,43 @@ export default function ServicePage() {
       retry: false,
     },
   });
-  const removeMutation = useServicesRemove();
+  const setActiveMutation = useServicesSetActive();
   const canConfirmBookings = Boolean(
     currentUser?.roles.some((role) => role === "STAFF" || role === "ADMIN"),
   );
   const isAdmin = currentUser?.roles.includes("ADMIN") ?? false;
 
-  const handleDelete = async () => {
-    if (!service || !window.confirm(
-      `Xóa dịch vụ "${service.name}"? Thao tác này không thể hoàn tác. Dịch vụ đã có lịch đặt sẽ không thể xóa.`,
-    )) {
+  const handleToggleActive = async () => {
+    if (!service) return;
+
+    const isActive = !service.isActive;
+    const action = isActive ? "kích hoạt" : "vô hiệu hóa";
+    if (!window.confirm(`Bạn có chắc chắn muốn ${action} dịch vụ "${service.name}"?`)) {
       return;
     }
 
     try {
-      await removeMutation.mutateAsync({ id: service.id });
-      await queryClient.invalidateQueries({
-        queryKey: getListServicesQueryKey(),
+      const updatedService = await setActiveMutation.mutateAsync({
+        id: service.id,
+        data: { isActive },
       });
-      toast.success("Đã xóa dịch vụ.");
-      navigate("/", { replace: true });
+      setEditedService(updatedService);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: getListServicesQueryKey(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getListManagedServicesQueryKey(),
+        }),
+      ]);
+      toast.success(
+        isActive ? "Đã kích hoạt dịch vụ." : "Đã vô hiệu hóa dịch vụ.",
+      );
     } catch (error) {
       toast.error(
         getUserFacingErrorMessage(
           error,
-          "Không thể xóa dịch vụ. Vui lòng thử lại.",
+          "Không thể cập nhật trạng thái dịch vụ.",
         ),
       );
     }
@@ -93,8 +105,8 @@ export default function ServicePage() {
           service={service}
           isAdmin={isAdmin}
           onEdit={() => setIsEditDialogOpen(true)}
-          onDelete={() => void handleDelete()}
-          isDeleting={removeMutation.isPending}
+          onToggleActive={() => void handleToggleActive()}
+          isTogglingActive={setActiveMutation.isPending}
         />
       </aside>
       <ServiceFormDialog

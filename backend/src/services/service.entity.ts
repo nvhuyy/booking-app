@@ -30,6 +30,9 @@ export class ServiceEntity {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
+  @Column({ type: 'boolean', default: true })
+  isActive: boolean;
+
   // @Column({ type: 'int', default: 0 })
   // bufferMinutes: number; // thời gian nghỉ giữa 2 lượt dvụ
 

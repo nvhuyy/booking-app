@@ -22,9 +22,11 @@ import type {
 
 import type {
   CreateServiceDto,
+  ListManagedServicesParams,
   ListServicesParams,
   PaginatedServicesDto,
   ServiceDto,
+  SetServiceActiveDto,
   UpdateServiceDto,
 } from "../../models";
 
@@ -281,6 +283,169 @@ export const useServicesCreate = <TError = ErrorType<void>, TContext = unknown>(
   return useMutation(getServicesCreateMutationOptions(options), queryClient);
 };
 /**
+ * @summary Danh sách dịch vụ gồm cả dịch vụ vô hiệu hóa
+ */
+export const listManagedServices = (
+  params?: ListManagedServicesParams,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<PaginatedServicesDto>(
+    { url: `/api/services/manage`, method: "GET", params, signal },
+    options,
+  );
+};
+
+export const getListManagedServicesQueryKey = (
+  params?: ListManagedServicesParams,
+) => {
+  return [`/api/services/manage`, ...(params ? [params] : [])] as const;
+};
+
+export const getListManagedServicesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listManagedServices>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListManagedServicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listManagedServices>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListManagedServicesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listManagedServices>>
+  > = ({ signal }) => listManagedServices(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listManagedServices>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListManagedServicesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listManagedServices>>
+>;
+export type ListManagedServicesQueryError = ErrorType<void>;
+
+/** @summary Danh sách dịch vụ gồm cả dịch vụ vô hiệu hóa */
+export function useListManagedServices<
+  TData = Awaited<ReturnType<typeof listManagedServices>>,
+  TError = ErrorType<void>,
+>(
+  params: undefined | ListManagedServicesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listManagedServices>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listManagedServices>>,
+          TError,
+          Awaited<ReturnType<typeof listManagedServices>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Danh sách dịch vụ gồm cả dịch vụ vô hiệu hóa */
+export function useListManagedServices<
+  TData = Awaited<ReturnType<typeof listManagedServices>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListManagedServicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listManagedServices>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listManagedServices>>,
+          TError,
+          Awaited<ReturnType<typeof listManagedServices>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Danh sách dịch vụ gồm cả dịch vụ vô hiệu hóa */
+export function useListManagedServices<
+  TData = Awaited<ReturnType<typeof listManagedServices>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListManagedServicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listManagedServices>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Danh sách dịch vụ gồm cả dịch vụ vô hiệu hóa */
+export function useListManagedServices<
+  TData = Awaited<ReturnType<typeof listManagedServices>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListManagedServicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listManagedServices>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListManagedServicesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
  * @summary Cập nhật dịch vụ
  */
 export const servicesUpdate = (
@@ -372,39 +537,47 @@ export const useServicesUpdate = <TError = ErrorType<void>, TContext = unknown>(
   return useMutation(getServicesUpdateMutationOptions(options), queryClient);
 };
 /**
- * @summary Xóa dịch vụ
+ * @summary Bật hoặc vô hiệu hóa dịch vụ
  */
-export const servicesRemove = (
+export const servicesSetActive = (
   id: string,
+  setServiceActiveDto: BodyType<SetServiceActiveDto>,
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal,
 ) => {
-  return customInstance<void>(
-    { url: `/api/services/${id}`, method: "DELETE", signal },
+  return customInstance<ServiceDto>(
+    {
+      url: `/api/services/${id}/active`,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      data: setServiceActiveDto,
+      signal,
+    },
     options,
   );
 };
 
-export const getServicesRemoveMutationKey = () => ["servicesRemove"] as const;
+export const getServicesSetActiveMutationKey = () =>
+  ["servicesSetActive"] as const;
 
-export const getServicesRemoveMutationOptions = <
+export const getServicesSetActiveMutationOptions = <
   TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof servicesRemove>>,
+    Awaited<ReturnType<typeof servicesSetActive>>,
     TError,
-    ServicesRemoveMutationVariables,
+    ServicesSetActiveMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof customInstance>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof servicesRemove>>,
+  Awaited<ReturnType<typeof servicesSetActive>>,
   TError,
-  ServicesRemoveMutationVariables,
+  ServicesSetActiveMutationVariables,
   TContext
 > => {
-  const mutationKey = getServicesRemoveMutationKey();
+  const mutationKey = getServicesSetActiveMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -414,41 +587,47 @@ export const getServicesRemoveMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof servicesRemove>>,
-    ServicesRemoveMutationVariables
+    Awaited<ReturnType<typeof servicesSetActive>>,
+    ServicesSetActiveMutationVariables
   > = (props) => {
-    const { id } = props ?? {};
+    const { id, data } = props ?? {};
 
-    return servicesRemove(id, requestOptions);
+    return servicesSetActive(id, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type ServicesRemoveMutationResult = NonNullable<
-  Awaited<ReturnType<typeof servicesRemove>>
+export type ServicesSetActiveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof servicesSetActive>>
 >;
+export type ServicesSetActiveMutationBody = BodyType<SetServiceActiveDto>;
+export type ServicesSetActiveMutationError = ErrorType<void>;
+export type ServicesSetActiveMutationVariables = {
+  id: string;
+  data: BodyType<SetServiceActiveDto>;
+};
 
-export type ServicesRemoveMutationError = ErrorType<void>;
-export type ServicesRemoveMutationVariables = { id: string };
-
-/** @summary Xóa dịch vụ */
-export const useServicesRemove = <TError = ErrorType<void>, TContext = unknown>(
+/** @summary Bật hoặc vô hiệu hóa dịch vụ */
+export const useServicesSetActive = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof servicesRemove>>,
+      Awaited<ReturnType<typeof servicesSetActive>>,
       TError,
-      ServicesRemoveMutationVariables,
+      ServicesSetActiveMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof customInstance>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof servicesRemove>>,
+  Awaited<ReturnType<typeof servicesSetActive>>,
   TError,
-  ServicesRemoveMutationVariables,
+  ServicesSetActiveMutationVariables,
   TContext
 > => {
-  return useMutation(getServicesRemoveMutationOptions(options), queryClient);
+  return useMutation(getServicesSetActiveMutationOptions(options), queryClient);
 };

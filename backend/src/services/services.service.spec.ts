@@ -1,9 +1,7 @@
 import {
-  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ServiceEntity } from './service.entity.js';
@@ -14,8 +12,8 @@ describe('ServicesService', () => {
   let service: ServicesService;
   const servicesRepository = {
     create: vi.fn(),
+    findAll: vi.fn(),
     update: vi.fn(),
-    delete: vi.fn(),
   };
   const serviceEntity: ServiceEntity = {
     id: 'service-id',
@@ -25,6 +23,7 @@ describe('ServicesService', () => {
     sessionMinutes: 60,
     capacity: 1,
     description: null,
+    isActive: true,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
   };
 
@@ -64,27 +63,36 @@ describe('ServicesService', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('prevents deleting a service with existing bookings', async () => {
-    servicesRepository.delete.mockRejectedValue(
-      new QueryFailedError('DELETE FROM services', [], { code: '23503' }),
-    );
+  it('updates the active status of a service', async () => {
+    servicesRepository.update.mockResolvedValue({
+      ...serviceEntity,
+      isActive: false,
+    });
 
-    await expect(service.remove('service-id')).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      service.setActive('service-id', false),
+    ).resolves.toMatchObject({
+      id: 'service-id',
+      isActive: false,
+    });
   });
 
-  it('deletes a service when it has no related bookings', async () => {
-    servicesRepository.delete.mockResolvedValue(true);
+  it('includes disabled services only for the management list', async () => {
+    servicesRepository.findAll.mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      limit: 20,
+    });
 
-    await expect(service.remove('service-id')).resolves.toBeUndefined();
-  });
+    await service.findAll({});
+    expect(servicesRepository.findAll).toHaveBeenLastCalledWith({
+      includeInactive: false,
+    });
 
-  it('throws not found when deleting a missing service', async () => {
-    servicesRepository.delete.mockResolvedValue(false);
-
-    await expect(service.remove('missing-id')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await service.findAll({}, true);
+    expect(servicesRepository.findAll).toHaveBeenLastCalledWith({
+      includeInactive: true,
+    });
   });
 });

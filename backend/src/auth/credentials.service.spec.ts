@@ -9,6 +9,7 @@ import { CredentialsService } from './credentials.service.js';
 describe('CredentialsService', () => {
   let service: CredentialsService;
   const usersRepository = {
+    findCredentials: vi.fn(),
     findPasswordHashById: vi.fn(),
     updatePasswordHash: vi.fn(),
   };
@@ -57,5 +58,23 @@ describe('CredentialsService', () => {
 
     expect(usersRepository.updatePasswordHash).not.toHaveBeenCalled();
     expect(passwordHasher.hash).not.toHaveBeenCalled();
+  });
+
+  it('rejects password login for an inactive account', async () => {
+    usersRepository.findCredentials.mockResolvedValue({
+      user: {
+        id: 'user-id',
+        email: 'user@example.com',
+        roles: ['CUSTOMER'],
+        isActive: false,
+        createdAt: new Date(),
+      },
+      passwordHash: 'password-hash',
+    });
+    passwordHasher.verify.mockResolvedValue(true);
+
+    await expect(
+      service.verify('user@example.com', 'password'),
+    ).resolves.toBeNull();
   });
 });

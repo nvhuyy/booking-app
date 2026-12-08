@@ -26,6 +26,7 @@ export default function ServiceCard({
   const navigate = useNavigate();
 
   const isCustomer = currentUser?.roles.includes("CUSTOMER");
+  const isAdmin = currentUser?.roles.includes("ADMIN");
 
   const isStaffOrAdmin = currentUser?.roles.some(
     (role) => role === "STAFF" || role === "ADMIN",
@@ -58,6 +59,11 @@ export default function ServiceCard({
         <h3 className="line-clamp-2 min-h-12 font-semibold leading-6">
           {service.name}
         </h3>
+        {isAdmin && !service.isActive && (
+          <p className="text-xs font-medium text-stone-500">
+            Đã vô hiệu hóa
+          </p>
+        )}
 
         <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Clock className="size-4" />

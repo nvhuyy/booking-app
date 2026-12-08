@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 
 import {
   useListServices,
+  useListManagedServices,
 } from "@/api/generated/endpoints/services/services";
 
 import type { ListServicesParams } from "@/api/generated/models";
@@ -77,6 +78,7 @@ export default function ServicesPage() {
       retry: false,
     },
   });
+  const isAdmin = currentUser?.roles.includes("ADMIN") ?? false;
   // Filter đang được chỉnh sửa
   const [draftFilters, setDraftFilters] =
     useState<ServiceFilterValues>(DEFAULT_FILTERS);
@@ -92,16 +94,20 @@ export default function ServicesPage() {
   const params = buildParams(appliedFilters, page);
 
   // Fetch services
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-  } = useListServices(params, {
+  const publicServicesQuery = useListServices(params, {
     query: {
+      enabled: !isAdmin,
       placeholderData: keepPreviousData,
     },
   });
+  const managedServicesQuery = useListManagedServices(params, {
+    query: {
+      enabled: isAdmin,
+      placeholderData: keepPreviousData,
+    },
+  });
+  const servicesQuery = isAdmin ? managedServicesQuery : publicServicesQuery;
+  const { data, isLoading, isFetching, isError } = servicesQuery;
 
   const handleApplyFilters = () => {
     setAppliedFilters({ ...draftFilters });
@@ -123,7 +129,6 @@ export default function ServicesPage() {
   };
 
   const services = data?.items ?? [];
-  const isAdmin = currentUser?.roles.includes("ADMIN") ?? false;
 
   return (
     <div className="space-y-6">

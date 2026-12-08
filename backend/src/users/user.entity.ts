@@ -16,6 +16,9 @@ export class UserEntity {
   @Column('simple-array')
   roles: Role[];
 
+  @Column({ type: 'boolean', default: true })
+  isActive: boolean;
+
   @CreateDateColumn()
   createdAt: Date;
 }

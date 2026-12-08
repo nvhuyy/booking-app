@@ -12,6 +12,9 @@ export class ManagedUserDto {
   @ApiProperty({ enum: ['CUSTOMER', 'STAFF', 'ADMIN'], isArray: true })
   roles: Role[];
 
+  @ApiProperty()
+  isActive: boolean;
+
   @ApiProperty({ format: 'date-time' })
   createdAt: Date;
 }

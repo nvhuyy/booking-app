@@ -145,13 +145,12 @@ Lệnh seed chỉ dành cho phát triển; mật khẩu mẫu trong source là `
 
 ### Quản trị viên
 
-- Thêm dịch vụ từ trang chủ; chỉnh sửa hoặc xóa dịch vụ trong trang chi tiết.
-  Chỉ `ADMIN` được quản lý dịch vụ. Dịch vụ đã có booking không thể bị xóa để
-  bảo toàn lịch sử đặt.
+- Thêm dịch vụ từ trang chủ; chỉnh sửa hoặc bật/tắt dịch vụ trong trang chi tiết.
+  Chỉ `ADMIN` được quản lý dịch vụ. Dịch vụ tắt được ẩn khỏi khách hàng và không
+  nhận booking mới, nhưng vẫn giữ lịch sử booking.
 - Tạo tài khoản `STAFF` hoặc `ADMIN`, tìm kiếm/lọc danh sách người dùng.
-- Thu hồi phiên đăng nhập trên mọi thiết bị hoặc xóa tài khoản. Backend không
-  cho phép tự xóa tài khoản đang đăng nhập hoặc xóa tài khoản còn booking liên
-  quan.
+- Bật/tắt tài khoản người dùng. Tài khoản bị tắt không thể đăng nhập và các
+  phiên refresh hiện có bị thu hồi; không thể tự vô hiệu hóa tài khoản đang dùng.
 
 ## Xác thực và phân quyền
 

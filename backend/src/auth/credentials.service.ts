@@ -27,7 +27,7 @@ export class CredentialsService {
     const found = await this.usersRepository.findCredentials(email);
     // Không có tài khoản: vẫn kiểm tra hash giả để thời gian phản hồi không lộ email nào đã đăng ký
     const valid = await this.passwordHasher.verify(password, found?.passwordHash);
-    if (!valid || !found) {
+    if (!valid || !found || !found.user.isActive) {
       return null;
     }
     // Độ khó scrypt đã đổi: nâng cấp hash cũ ngay lúc có mật khẩu gốc

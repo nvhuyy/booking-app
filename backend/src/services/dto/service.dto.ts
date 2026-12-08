@@ -1,3 +1,5 @@
+import { ApiProperty } from '@nestjs/swagger';
+
 export class ServiceDto { // TODO: tách thành các view theo role
   id: string;
   thumbnailUrl: string | null;
@@ -7,4 +9,6 @@ export class ServiceDto { // TODO: tách thành các view theo role
   createdAt: Date;
   capacity: number;
   description: string | null;
+  @ApiProperty()
+  isActive: boolean;
 }

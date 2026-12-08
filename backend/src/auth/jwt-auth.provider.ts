@@ -16,7 +16,9 @@ export class JwtAuth extends JwtBearerProvider<User> {
   // auto chạy sau khi signature và claims hợp lệ
   // kq trả về auto gắn vào request.user ứng với @CurrentUser() đến handler phía sau
   // Trả null (user đã bị xóa) => token bị từ chối ngay, không đợi hết hạn.
-  validate({ sub }: JwtClaims) {
-    return sub ? this.usersRepository.findById(sub) : null;
+  async validate({ sub }: JwtClaims): Promise<User | null> {
+    if (!sub) return null;
+    const user = await this.usersRepository.findById(sub);
+    return user?.isActive ? user : null;
   }
 }

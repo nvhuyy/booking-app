@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import {
+  getListManagedServicesQueryKey,
   getListServicesQueryKey,
   useServicesCreate,
   useServicesUpdate,
@@ -89,9 +90,14 @@ function ServiceFormContent({
           })
         : await createMutation.mutateAsync({ data });
 
-      await queryClient.invalidateQueries({
-        queryKey: getListServicesQueryKey(),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: getListServicesQueryKey(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getListManagedServicesQueryKey(),
+        }),
+      ]);
       onSaved?.(savedService);
       toast.success(service ? "Đã cập nhật dịch vụ." : "Đã thêm dịch vụ.");
       onClose();

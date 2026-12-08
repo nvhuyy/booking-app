@@ -125,6 +125,10 @@ export class BookingsService {
           );
         }
 
+        if (!service.isActive) {
+          throw new ConflictException('Dịch vụ hiện không khả dụng');
+        }
+
         // 2. Validate start time.
 
         const now = new Date();

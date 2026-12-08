@@ -48,7 +48,7 @@ import { useAuthStore } from "@/features/auth/stores/auth-store";
 import { getUserFacingErrorMessage } from "@/lib/error-messages";
 import { cn } from "@/lib/utils";
 
-const appName = "AuraCare";
+const appName = "SmartCare";
 
 const navItems = [{ to: "/", label: "Trang chủ", icon: Home }];
 const customerBookingNavItem = {

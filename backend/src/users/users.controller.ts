@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -21,6 +21,7 @@ import { CreateManagedUserDto } from './dto/create-managed-user.dto.js';
 import { FindUsersQueryDto } from './dto/find-users-query.dto.js';
 import { ManagedUserDto } from './dto/managed-user.dto.js';
 import { PaginatedUsersDto } from './dto/paginated-users.dto.js';
+import { SetUserActiveDto } from './dto/set-user-active.dto.js';
 
 @ApiTags('users')
 @Controller('users')
@@ -69,20 +70,20 @@ export class UsersController {
     return this.usersService.logoutAll(id);
   }
 
-  @Delete(':id')
-  @HttpCode(204)
+  @Patch(':id/active')
   @Can(UsersPolicy, 'manage')
   @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: 'Xóa người dùng' })
-  @ApiNoContentResponse({ description: 'Đã xóa người dùng.' })
-  @ApiConflictResponse({ description: 'Không thể tự xóa hoặc người dùng có lịch đặt.' })
+  @ApiOperation({ summary: 'Bật hoặc vô hiệu hóa tài khoản người dùng' })
+  @ApiOkResponse({ type: ManagedUserDto })
+  @ApiConflictResponse({ description: 'Không thể tự vô hiệu hóa tài khoản đang đăng nhập.' })
   @ApiNotFoundResponse({ description: 'Không tìm thấy người dùng.' })
   @ApiForbiddenResponse({ description: 'Chỉ ADMIN có thể truy cập.' })
-  remove(
+  setActive(
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetUserActiveDto,
     @CurrentUser('id') actorId: string,
-  ): Promise<void> {
-    return this.usersService.remove(id, actorId);
+  ): Promise<ManagedUserDto> {
+    return this.usersService.setActive(id, dto.isActive, actorId);
   }
 
 }
