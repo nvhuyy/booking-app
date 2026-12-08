@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataSource, EntityManager } from 'typeorm';
 import { BookingsService } from './bookings.service.js';
@@ -13,6 +17,9 @@ describe('BookingsService', () => {
     findByService: ReturnType<typeof vi.fn>;
     findByCustomer: ReturnType<typeof vi.fn>;
     getStatistics: ReturnType<typeof vi.fn>;
+    findByIdForUpdate: ReturnType<typeof vi.fn>;
+    findById: ReturnType<typeof vi.fn>;
+    save: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -33,6 +40,9 @@ describe('BookingsService', () => {
         byStatus: [],
         byService: [],
       }),
+      findByIdForUpdate: vi.fn(),
+      findById: vi.fn(),
+      save: vi.fn(),
     };
 
     service = new BookingsService(
@@ -128,6 +138,13 @@ describe('BookingsService', () => {
   });
 
   describe('getStatistics', () => {
+    it('rejects statistics for a missing service', async () => {
+      mockRepository.existsService.mockResolvedValue(false);
+      await expect(
+        service.getStatistics({ serviceId: 'missing-service' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
     it('aggregates summary, byStatus, and sorted byService metrics', async () => {
       mockRepository.getStatistics.mockResolvedValue({
         byDay: [
@@ -223,6 +240,159 @@ describe('BookingsService', () => {
           to: '2026-12-05',
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('booking lookup and cancellation', () => {
+    it('rejects lookup of a service that does not exist', async () => {
+      mockRepository.existsService.mockResolvedValue(false);
+      await expect(
+        service.findByService('missing-service', {} as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('throws not found when findOne cannot find a booking', async () => {
+      mockRepository.findById.mockResolvedValue(null);
+      await expect(service.findOne('missing-id')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it('returns a booking after lazy status update', async () => {
+      mockRepository.findById
+        .mockResolvedValueOnce({ id: 'booking-id', serviceId: 'service-id' })
+        .mockResolvedValueOnce({ id: 'booking-id', serviceId: 'service-id', status: 'CONFIRMED' });
+
+      await expect(service.findOne('booking-id')).resolves.toMatchObject({
+        status: 'CONFIRMED',
+      });
+      expect(mockRepository.lazyUpdateStatuses).toHaveBeenCalledWith('service-id');
+    });
+
+    it('throws not found when canceling a missing booking', async () => {
+      const dataSource = {
+        transaction: async (operation: (manager: EntityManager) => Promise<unknown>) =>
+          operation({} as EntityManager),
+      } as unknown as DataSource;
+      mockRepository.findByIdForUpdate.mockResolvedValue(null);
+      const cancelService = new BookingsService(dataSource, mockRepository as unknown as BookingsRepository);
+
+      await expect(cancelService.cancel('missing-id')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it('rejects cancellation in an invalid status', async () => {
+      const dataSource = {
+        transaction: async (operation: (manager: EntityManager) => Promise<unknown>) =>
+          operation({} as EntityManager),
+      } as unknown as DataSource;
+      mockRepository.findByIdForUpdate.mockResolvedValue({
+        id: 'booking-id',
+        status: 'CANCELLED',
+      });
+      const cancelService = new BookingsService(dataSource, mockRepository as unknown as BookingsRepository);
+
+      await expect(cancelService.cancel('booking-id')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
+
+    it('cancels a pending booking and clears expiration', async () => {
+      const dataSource = {
+        transaction: async (operation: (manager: EntityManager) => Promise<unknown>) =>
+          operation({} as EntityManager),
+      } as unknown as DataSource;
+      const booking = {
+        id: 'booking-id',
+        status: 'PENDING_PAYMENT',
+        expiresAt: new Date(),
+      };
+      mockRepository.findByIdForUpdate.mockResolvedValue(booking);
+      mockRepository.save.mockImplementation(async (value) => value);
+      const cancelService = new BookingsService(dataSource, mockRepository as unknown as BookingsRepository);
+
+      await expect(cancelService.cancel('booking-id')).resolves.toMatchObject({
+        status: 'CANCELLED',
+        expiresAt: null,
+      });
+    });
+  });
+
+  describe('payment confirmation', () => {
+    it('confirms a pending booking through the payment webhook', async () => {
+      const dataSource = {
+        transaction: async (operation: (manager: EntityManager) => Promise<unknown>) =>
+          operation({} as EntityManager),
+      } as unknown as DataSource;
+      const booking = {
+        id: 'booking-id',
+        priceAtBooking: 100000,
+        status: 'PENDING_PAYMENT',
+        expiresAt: new Date(Date.now() + 60_000),
+        paymentConfirmationSource: null,
+        paymentTransactionId: null,
+        confirmedByStaffId: null,
+        confirmedAt: null,
+      };
+      mockRepository.findByIdForUpdate.mockResolvedValue(booking);
+      mockRepository.save.mockImplementation(async (value) => value);
+      const confirmService = new BookingsService(dataSource, mockRepository as unknown as BookingsRepository);
+
+      await expect(
+        confirmService.confirmByPayment({
+          bookingId: 'booking-id',
+          transactionId: 'tx-id',
+          amount: 100000,
+        } as any),
+      ).resolves.toMatchObject({
+        status: 'CONFIRMED',
+        paymentTransactionId: 'tx-id',
+      });
+    });
+
+    it('rejects mismatched payment amounts', async () => {
+      const dataSource = {
+        transaction: async (operation: (manager: EntityManager) => Promise<unknown>) =>
+          operation({} as EntityManager),
+      } as unknown as DataSource;
+      mockRepository.findByIdForUpdate.mockResolvedValue({
+        id: 'booking-id',
+        priceAtBooking: 90000,
+        status: 'PENDING_PAYMENT',
+      });
+      const confirmService = new BookingsService(dataSource, mockRepository as unknown as BookingsRepository);
+
+      await expect(
+        confirmService.confirmByStaff(
+          'booking-id',
+          'staff-id',
+          { transactionId: 'tx-id', amount: 100000 } as any,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('treats an already confirmed booking with the same transaction as idempotent', async () => {
+      const dataSource = {
+        transaction: async (operation: (manager: EntityManager) => Promise<unknown>) =>
+          operation({} as EntityManager),
+      } as unknown as DataSource;
+      const booking = {
+        id: 'booking-id',
+        priceAtBooking: 100000,
+        status: 'CONFIRMED',
+        paymentTransactionId: 'tx-id',
+      };
+      mockRepository.findByIdForUpdate.mockResolvedValue(booking);
+      const confirmService = new BookingsService(dataSource, mockRepository as unknown as BookingsRepository);
+
+      await expect(
+        confirmService.confirmByPayment({
+          bookingId: 'booking-id',
+          transactionId: 'tx-id',
+          amount: 100000,
+        } as any),
+      ).resolves.toBe(booking);
     });
   });
 });

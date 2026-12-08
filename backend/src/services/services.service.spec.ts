@@ -95,4 +95,17 @@ describe('ServicesService', () => {
       includeInactive: true,
     });
   });
+
+  it('rejects reversed price and session ranges', async () => {
+    await expect(
+      service.findAll({ minPrice: 200000, maxPrice: 100000 }),
+    ).rejects.toThrow();
+
+    await expect(
+      service.findAll({
+        minSessionMinutes: 120,
+        maxSessionMinutes: 60,
+      }),
+    ).rejects.toThrow();
+  });
 });

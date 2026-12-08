@@ -1,19 +1,117 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { UnauthorizedException } from '@nestjs/common';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthController } from './auth.controller.js';
+import { CredentialsService } from './credentials.service.js';
+import { TokenService } from '@nestjs/authentication';
 
 describe('AuthController', () => {
   let controller: AuthController;
+  const credentialsService = {
+    register: vi.fn(),
+    verify: vi.fn(),
+    changePassword: vi.fn(),
+  };
+  const tokenService = {
+    issue: vi.fn(),
+    refresh: vi.fn(),
+    revoke: vi.fn(),
+    revokeAll: vi.fn(),
+  };
+  const response = {
+    cookie: vi.fn(),
+    clearCookie: vi.fn(),
+  } as any;
+  const user = {
+    id: 'user-id',
+    email: 'user@example.com',
+    roles: ['CUSTOMER'],
+  };
 
   beforeEach(async () => {
+    vi.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [],
+      providers: [
+        { provide: CredentialsService, useValue: credentialsService },
+        { provide: TokenService, useValue: tokenService },
+      ],
     }).compile();
 
     controller = module.get<AuthController>(AuthController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+  it('registers a user and sets the refresh cookie', async () => {
+    credentialsService.register.mockResolvedValue(user);
+    tokenService.issue.mockResolvedValue({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      expiresIn: 900,
+    });
+
+    await expect(
+      controller.register({ email: user.email, password: 'Password1!' } as any, response),
+    ).resolves.toEqual({ accessToken: 'access-token', expiresIn: 900 });
+    expect(response.cookie).toHaveBeenCalled();
+  });
+
+  it('rejects login for invalid credentials', async () => {
+    credentialsService.verify.mockResolvedValue(null);
+
+    await expect(
+      controller.login({ email: user.email, password: 'wrong' } as any, response),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('logs in successfully and skips cookie work when logout has no refresh cookie', async () => {
+    credentialsService.verify.mockResolvedValue(user);
+    tokenService.issue.mockResolvedValue({
+      accessToken: 'login-access',
+      refreshToken: 'login-refresh',
+      expiresIn: 900,
+    });
+
+    await expect(
+      controller.login({ email: user.email, password: 'Password1!' } as any, response),
+    ).resolves.toEqual({ accessToken: 'login-access', expiresIn: 900 });
+
+    await controller.logout({ cookies: {} } as any, response);
+    expect(tokenService.revoke).not.toHaveBeenCalled();
+  });
+
+  it('refreshes a token and clears cookies when logging out', async () => {
+    tokenService.refresh.mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+      expiresIn: 900,
+    });
+    await expect(
+      controller.refresh({ cookies: { refreshToken: 'old-refresh' } } as any, response),
+    ).resolves.toEqual({ accessToken: 'new-access', expiresIn: 900 });
+
+    await controller.logout({ cookies: { refreshToken: 'old-refresh' } } as any, response);
+    expect(tokenService.revoke).toHaveBeenCalledWith('old-refresh');
+    expect(response.clearCookie).toHaveBeenCalled();
+  });
+
+  it('rejects refresh when the cookie is missing', async () => {
+    await expect(
+      controller.refresh({ cookies: {} } as any, response),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('changes password and revokes all sessions', async () => {
+    await controller.changePassword('user-id', {
+      currentPassword: 'old',
+      newPassword: 'new',
+    } as any);
+    expect(credentialsService.changePassword).toHaveBeenCalledWith(
+      'user-id',
+      'old',
+      'new',
+    );
+
+    await controller.logoutAll('user-id', response);
+    expect(tokenService.revokeAll).toHaveBeenCalledWith('user-id');
   });
 });
