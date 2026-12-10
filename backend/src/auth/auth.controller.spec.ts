@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthController } from './auth.controller.js';
 import { CredentialsService } from './credentials.service.js';
 import { TokenService } from '@nestjs/authentication';
+import { PasswordResetService } from './password-reset.service.js';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -17,6 +18,10 @@ describe('AuthController', () => {
     refresh: vi.fn(),
     revoke: vi.fn(),
     revokeAll: vi.fn(),
+  };
+  const passwordResetService = {
+    requestReset: vi.fn(),
+    resetPassword: vi.fn(),
   };
   const response = {
     cookie: vi.fn(),
@@ -35,6 +40,7 @@ describe('AuthController', () => {
       providers: [
         { provide: CredentialsService, useValue: credentialsService },
         { provide: TokenService, useValue: tokenService },
+        { provide: PasswordResetService, useValue: passwordResetService },
       ],
     }).compile();
 
@@ -112,6 +118,27 @@ describe('AuthController', () => {
     );
 
     await controller.logoutAll('user-id', response);
+    expect(tokenService.revokeAll).toHaveBeenCalledWith('user-id');
+  });
+
+  it('requests a password reset without exposing account details', async () => {
+    await controller.forgotPassword({ email: user.email } as any);
+
+    expect(passwordResetService.requestReset).toHaveBeenCalledWith(user.email);
+  });
+
+  it('resets the password and revokes existing sessions', async () => {
+    passwordResetService.resetPassword.mockResolvedValue('user-id');
+
+    await controller.resetPassword({
+      token: 'reset-token',
+      newPassword: 'new-password',
+    } as any);
+
+    expect(passwordResetService.resetPassword).toHaveBeenCalledWith(
+      'reset-token',
+      'new-password',
+    );
     expect(tokenService.revokeAll).toHaveBeenCalledWith('user-id');
   });
 });

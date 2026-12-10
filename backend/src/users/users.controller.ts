@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -84,6 +84,24 @@ export class UsersController {
     @CurrentUser('id') actorId: string,
   ): Promise<ManagedUserDto> {
     return this.usersService.setActive(id, dto.isActive, actorId);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @Can(UsersPolicy, 'manage')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Xóa vĩnh viễn người dùng' })
+  @ApiNoContentResponse({ description: 'Đã xóa người dùng.' })
+  @ApiConflictResponse({
+    description: 'Không thể xóa tài khoản đang đăng nhập hoặc tài khoản còn lịch đặt liên quan.',
+  })
+  @ApiNotFoundResponse({ description: 'Không tìm thấy người dùng.' })
+  @ApiForbiddenResponse({ description: 'Chỉ ADMIN có thể xóa người dùng.' })
+  delete(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser('id') actorId: string,
+  ): Promise<void> {
+    return this.usersService.delete(id, actorId);
   }
 
 }

@@ -6,7 +6,14 @@ import {
   IsNotEmpty,
   IsString,
   MaxLength,
+  Matches,
+  MinLength,
 } from 'class-validator';
+import {
+  STRONG_PASSWORD_MESSAGE,
+  STRONG_PASSWORD_MIN_LENGTH,
+  STRONG_PASSWORD_PATTERN,
+} from '../../auth/dto/password-policy.js';
 
 const normalizeEmail = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
@@ -23,7 +30,9 @@ export class CreateManagedUserDto {
   @ApiProperty({ maxLength: 128 })
   @IsString()
   @IsNotEmpty({ message: 'Mật khẩu không được để trống' })
+  @MinLength(STRONG_PASSWORD_MIN_LENGTH, { message: STRONG_PASSWORD_MESSAGE })
   @MaxLength(128, { message: 'Mật khẩu tối đa 128 ký tự' })
+  @Matches(STRONG_PASSWORD_PATTERN, { message: STRONG_PASSWORD_MESSAGE })
   password: string;
 
   @ApiProperty({ enum: MANAGED_USER_ROLES, example: 'STAFF' })

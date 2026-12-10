@@ -108,7 +108,7 @@ export default function RootLayout() {
     ...(isStaffOrAdmin ? [statisticsNavItem] : []),
     ...(isAdmin ? [usersNavItem] : []),
   ];
-  const initials = currentUser?.email.slice(0, 3).toUpperCase() ?? "";
+  const initials = currentUser?.email.slice(0, 1).toUpperCase() ?? "";
 
   const handleLogout = async () => {
     try {
@@ -146,7 +146,7 @@ export default function RootLayout() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Mở menu"
+                    aria-label="Hoạt động menu"
                     className="text-stone-100 hover:bg-white/10 hover:text-white md:hidden"
                   >
                     <Menu className="size-5" />
@@ -222,7 +222,7 @@ export default function RootLayout() {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    aria-label="Mở menu tài khoản"
+                    aria-label="Hoạt động menu tài khoản"
                     className="size-9 rounded-full p-0 hover:bg-white/10"
                   >
                     <Avatar className="size-9">

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Repository } from 'typeorm';
 import type { PasswordHasher } from '@nestjs/authentication';
+import type { BookingEntity } from '../bookings/booking.entity.js';
 import { UserEntity } from './user.entity.js';
 import { UsersRepository } from './users.repository.js';
 
@@ -21,6 +22,7 @@ describe('UsersRepository', () => {
     } as unknown as Repository<UserEntity>;
     const repository = new UsersRepository(
       repo,
+      {} as Repository<BookingEntity>,
       {} as PasswordHasher,
     );
 
@@ -36,7 +38,11 @@ describe('UsersRepository', () => {
     const repo = {
       find: vi.fn().mockResolvedValue([entity]),
     } as unknown as Repository<UserEntity>;
-    const repository = new UsersRepository(repo, {} as PasswordHasher);
+    const repository = new UsersRepository(
+      repo,
+      {} as Repository<BookingEntity>,
+      {} as PasswordHasher,
+    );
 
     await expect(repository.findAll()).resolves.toHaveLength(1);
   });
@@ -53,7 +59,11 @@ describe('UsersRepository', () => {
     const repo = {
       createQueryBuilder: vi.fn().mockReturnValue(query),
     } as unknown as Repository<UserEntity>;
-    const repository = new UsersRepository(repo, {} as PasswordHasher);
+    const repository = new UsersRepository(
+      repo,
+      {} as Repository<BookingEntity>,
+      {} as PasswordHasher,
+    );
 
     await expect(
       repository.findPage({
@@ -63,6 +73,11 @@ describe('UsersRepository', () => {
         limit: 500,
       }),
     ).resolves.toMatchObject({ total: 1, page: 1, limit: 100 });
+    expect(query.andWhere).toHaveBeenNthCalledWith(
+      1,
+      "user.email ILIKE :search ESCAPE '!'",
+      { search: '%100!%!_%' },
+    );
   });
 
   it('finds users by id, email, and credentials', async () => {
@@ -75,7 +90,11 @@ describe('UsersRepository', () => {
         .mockResolvedValueOnce(entity)
         .mockResolvedValueOnce(null),
     } as unknown as Repository<UserEntity>;
-    const repository = new UsersRepository(repo, {} as PasswordHasher);
+    const repository = new UsersRepository(
+      repo,
+      {} as Repository<BookingEntity>,
+      {} as PasswordHasher,
+    );
 
     await expect(repository.findById('user-id')).resolves.toMatchObject({ id: 'user-id' });
     await expect(repository.findByEmail('USER@example.com')).resolves.toBeDefined();
@@ -90,7 +109,11 @@ describe('UsersRepository', () => {
     const repo = {
       update: vi.fn().mockResolvedValue({ affected: 1 }),
     } as unknown as Repository<UserEntity>;
-    const repository = new UsersRepository(repo, {} as PasswordHasher);
+    const repository = new UsersRepository(
+      repo,
+      {} as Repository<BookingEntity>,
+      {} as PasswordHasher,
+    );
 
     await repository.updatePasswordHash('user-id', 'new-hash');
     await expect(repository.setActive('user-id', false)).resolves.toBe(true);
@@ -101,8 +124,57 @@ describe('UsersRepository', () => {
     const repo = {
       update: vi.fn().mockResolvedValue({ affected: 0 }),
     } as unknown as Repository<UserEntity>;
-    const repository = new UsersRepository(repo, {} as PasswordHasher);
+    const repository = new UsersRepository(
+      repo,
+      {} as Repository<BookingEntity>,
+      {} as PasswordHasher,
+    );
 
     await expect(repository.setActive('missing-id', false)).resolves.toBe(false);
+  });
+
+  it('reports whether a user was deleted', async () => {
+    const repo = {
+      delete: vi
+        .fn()
+        .mockResolvedValueOnce({ affected: 1 })
+        .mockResolvedValueOnce({ affected: 0 }),
+    } as unknown as Repository<BookingEntity>;
+    const bookingsRepo = {
+      exists: vi.fn().mockResolvedValue(false),
+    } as unknown as Repository<BookingEntity>;
+    const repository = new UsersRepository(
+      repo,
+      bookingsRepo,
+      {} as PasswordHasher,
+    );
+
+    await expect(repository.delete('user-id')).resolves.toBe(true);
+    await expect(repository.delete('missing-id')).resolves.toBe(false);
+    expect(bookingsRepo.exists).toHaveBeenCalledWith({
+      where: [
+        { customerId: 'missing-id' },
+        { confirmedByStaffId: 'missing-id' },
+      ],
+    });
+  });
+
+  it('does not delete users referenced by bookings', async () => {
+    const repo = {
+      delete: vi.fn(),
+    } as unknown as Repository<BookingEntity>;
+    const bookingsRepo = {
+      exists: vi.fn().mockResolvedValue(true),
+    } as unknown as Repository<BookingEntity>;
+    const repository = new UsersRepository(
+      repo,
+      bookingsRepo,
+      {} as PasswordHasher,
+    );
+
+    await expect(repository.delete('user-id')).rejects.toThrow(
+      'Không thể xóa người dùng vì vẫn còn lịch đặt liên quan.',
+    );
+    expect(repo.delete).not.toHaveBeenCalled();
   });
 });

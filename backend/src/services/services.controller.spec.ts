@@ -10,6 +10,7 @@ describe('ServicesController', () => {
     create: vi.fn(),
     update: vi.fn(),
     setActive: vi.fn(),
+    delete: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -44,5 +45,10 @@ describe('ServicesController', () => {
 
     expect(servicesService.update).toHaveBeenCalledWith('service-id', { name: 'Updated' });
     expect(servicesService.setActive).toHaveBeenCalledWith('service-id', false);
+  });
+
+  it('delegates service deletion', async () => {
+    await controller.delete('service-id');
+    expect(servicesService.delete).toHaveBeenCalledWith('service-id');
   });
 });

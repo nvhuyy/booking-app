@@ -113,11 +113,10 @@ export class BookingsService {
         // 1. Lock service.
         // Serialize các request đặt cùng service.
 
-        const service =
-          await this.bookingsRepository.findServiceForUpdate(
-            dto.serviceId,
-            manager,
-          );
+        const service = await this.bookingsRepository.findServiceForUpdate(
+          dto.serviceId,
+          manager,
+        );
 
         if (!service) {
           throw new NotFoundException(
@@ -170,7 +169,7 @@ export class BookingsService {
 
         const endTime = new Date(
           startTime.getTime() +
-          service.sessionMinutes * 60_000 * dto.numBookingSlot,
+          service.sessionMinutes * 60_000,
         );
 
         // 5. Find overlapping bookings.

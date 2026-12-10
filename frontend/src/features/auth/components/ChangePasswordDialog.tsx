@@ -9,9 +9,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { getUserFacingErrorMessage } from "@/lib/error-messages";
+import {
+  isStrongPassword,
+  STRONG_PASSWORD_HINT,
+  STRONG_PASSWORD_MIN_LENGTH,
+} from "@/lib/password-policy";
 
 type Props = {
   isOpen: boolean;
@@ -44,6 +49,10 @@ export default function ChangePasswordDialog({ isOpen, onClose }: Props) {
       toast.error("Mật khẩu xác nhận không khớp.");
       return;
     }
+    if (!isStrongPassword(newPassword)) {
+      toast.error(STRONG_PASSWORD_HINT);
+      return;
+    }
 
     try {
       await changePasswordMutation.mutateAsync({
@@ -72,9 +81,8 @@ export default function ChangePasswordDialog({ isOpen, onClose }: Props) {
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div className="space-y-1.5">
             <Label htmlFor="current-password">Mật khẩu hiện tại</Label>
-            <Input
+            <PasswordInput
               id="current-password"
-              type="password"
               autoComplete="current-password"
               value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
@@ -85,24 +93,27 @@ export default function ChangePasswordDialog({ isOpen, onClose }: Props) {
 
           <div className="space-y-1.5">
             <Label htmlFor="new-password">Mật khẩu mới</Label>
-            <Input
+            <PasswordInput
               id="new-password"
-              type="password"
               autoComplete="new-password"
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
+              minLength={STRONG_PASSWORD_MIN_LENGTH}
+              pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{12,128}$"
               maxLength={128}
               required
             />
+            <p className="text-xs text-muted-foreground">
+              {STRONG_PASSWORD_HINT}
+            </p>
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="confirm-new-password">
               Xác nhận mật khẩu mới
             </Label>
-            <Input
+            <PasswordInput
               id="confirm-new-password"
-              type="password"
               autoComplete="new-password"
               value={confirmNewPassword}
               onChange={(event) => setConfirmNewPassword(event.target.value)}

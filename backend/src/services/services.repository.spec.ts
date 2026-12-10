@@ -100,4 +100,17 @@ describe('ServicesRepository', () => {
       repository.update('missing-id', { name: 'Missing' }),
     ).resolves.toBeNull();
   });
+
+  it('reports whether a service was deleted', async () => {
+    const repo = {
+      delete: vi
+        .fn()
+        .mockResolvedValueOnce({ affected: 1 })
+        .mockResolvedValueOnce({ affected: 0 }),
+    } as unknown as Repository<ServiceEntity>;
+    const repository = new ServicesRepository(repo);
+
+    await expect(repository.delete('service-id')).resolves.toBe(true);
+    await expect(repository.delete('missing-id')).resolves.toBe(false);
+  });
 });

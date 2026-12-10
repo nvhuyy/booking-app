@@ -65,7 +65,7 @@ export default function BookingForm({ service }: BookingFormProps) {
       numBookingSlot > service.capacity
     ) {
       toast.error(
-        `Số lượt đặt phải từ 1 đến ${Math.min(100, service.capacity)}.`,
+        `Số người đặt phải từ 1 đến ${Math.min(100, service.capacity)}.`,
       );
       return;
     }
@@ -120,7 +120,7 @@ export default function BookingForm({ service }: BookingFormProps) {
           {/* Booking date */}
           <div className="space-y-2">
             <Label htmlFor="startTime">
-              Thời gian bắt đầu
+              Thời điểm bắt đầu
               <span className="ml-1 text-destructive">*</span>
             </Label>
 
@@ -142,7 +142,7 @@ export default function BookingForm({ service }: BookingFormProps) {
           {/* Number of slots */}
           <div className="space-y-2">
             <Label htmlFor="numBookingSlot">
-              Số lượt đặt
+              Số người
               <span className="ml-1 text-destructive">*</span>
             </Label>
 
@@ -162,9 +162,9 @@ export default function BookingForm({ service }: BookingFormProps) {
               required
             />
 
-            <p className="text-xs text-muted-foreground">
-              Tối đa {Math.min(100, service.capacity)} lượt.
-            </p>
+            {/* <p className="text-xs text-muted-foreground">
+              Tối đa {Math.min(100, service.capacity)} người.
+            </p> */}
           </div>
 
           {/* Note */}
@@ -189,7 +189,7 @@ export default function BookingForm({ service }: BookingFormProps) {
           <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">
-                Giá mỗi lượt
+                Giá mỗi người
               </span>
 
               <span>{vndFormatter.format(service.basePrice)}</span>
@@ -197,7 +197,7 @@ export default function BookingForm({ service }: BookingFormProps) {
 
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">
-                Số lượt
+                Số người
               </span>
 
               <span>× {numBookingSlot}</span>

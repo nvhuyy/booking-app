@@ -1,6 +1,11 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 
+import { isPostgresForeignKeyViolation } from '../database/postgres-errors.js';
 import type { User } from './user.js';
 import { CreateManagedUserDto } from './dto/create-managed-user.dto.js';
 import { FindUsersQueryDto } from './dto/find-users-query.dto.js';
@@ -67,6 +72,28 @@ export class UsersService {
     }
 
     return { ...user, isActive };
+  }
+
+  async delete(id: string, actorId: string): Promise<void> {
+    if (id === actorId) {
+      throw new ConflictException(
+        'Không thể xóa tài khoản đang đăng nhập.',
+      );
+    }
+
+    try {
+      const deleted = await this.usersRepository.delete(id);
+      if (!deleted) {
+        throw new NotFoundException('Không tìm thấy người dùng');
+      }
+    } catch (error) {
+      if (isPostgresForeignKeyViolation(error)) {
+        throw new ConflictException(
+          'Không thể xóa người dùng vì vẫn còn lịch đặt liên quan.',
+        );
+      }
+      throw error;
+    }
   }
 
   private async getManagedUser(id: string): Promise<ManagedUserDto> {

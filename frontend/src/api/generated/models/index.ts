@@ -51,6 +51,8 @@ export * from "./paginatedServicesDto";
 export * from "./paginatedUsersDto";
 export * from "./paymentWebhookDto";
 export * from "./registerDto";
+export * from "./requestPasswordResetDto";
+export * from "./resetPasswordDto";
 export * from "./serviceDto";
 export * from "./setServiceActiveDto";
 export * from "./setUserActiveDto";

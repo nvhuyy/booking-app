@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PasswordHasher } from '@nestjs/authentication';
 import { QueryFailedError, Repository } from 'typeorm';
+import { BookingEntity } from '../bookings/booking.entity.js';
 import type { Role, User } from './user.js';
 import { UserEntity } from './user.entity.js';
 
@@ -9,6 +10,8 @@ import { UserEntity } from './user.entity.js';
 export class UsersRepository { //implements OnModuleInit {
   constructor(
     @InjectRepository(UserEntity) private readonly repo: Repository<UserEntity>,
+    @InjectRepository(BookingEntity)
+    private readonly bookingsRepo: Repository<BookingEntity>,
     private readonly passwordHasher: PasswordHasher,
   ) { }
 
@@ -64,7 +67,7 @@ export class UsersRepository { //implements OnModuleInit {
 
     const trimmedSearch = search?.trim();
     if (trimmedSearch) {
-      query.andWhere("user.email ILIKE :search ESCAPE '\\\\'", {
+      query.andWhere("user.email ILIKE :search ESCAPE '!'", {
         search: `%${escapeLike(trimmedSearch)}%`,
       });
     }
@@ -115,10 +118,24 @@ export class UsersRepository { //implements OnModuleInit {
     const result = await this.repo.update({ id }, { isActive });
     return (result.affected ?? 0) > 0;
   }
+
+  async delete(id: string): Promise<boolean> {
+    const hasBookingReferences = await this.bookingsRepo.exists({
+      where: [{ customerId: id }, { confirmedByStaffId: id }],
+    });
+    if (hasBookingReferences) {
+      throw new ConflictException(
+        'Không thể xóa người dùng vì vẫn còn lịch đặt liên quan.',
+      );
+    }
+
+    const result = await this.repo.delete({ id });
+    return (result.affected ?? 0) > 0;
+  }
 }
 
 const normalize = (email: string) => email.trim().normalize('NFC').toLowerCase();
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
+const escapeLike = (value: string) => value.replace(/[!%_]/g, (char) => `!${char}`);
 
 // TODO: đang hơi bị lẫn lộn lớp repo với lớp service
 // Entity -> User thuần: loại bỏ passwordHash trước khi ra khỏi repository

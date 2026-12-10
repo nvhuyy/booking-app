@@ -61,18 +61,18 @@ export default function ServiceCard({
         </h3>
         {isAdmin && !service.isActive && (
           <p className="text-xs font-medium text-stone-500">
-            Đã vô hiệu hóa
+            Đã khóa
           </p>
         )}
 
         <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Clock className="size-4" />
-          <span>{service.sessionMinutes} phút/lượt</span>
+          <span>{service.sessionMinutes} phút</span>
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t pt-3">
           <div>
-            <p className="text-xs text-muted-foreground">Giá mỗi lượt</p>
+            <p className="text-xs text-muted-foreground">Giá mỗi người</p>
             <p className="text-lg font-bold text-amber-600">
               {vndFormatter.format(service.basePrice)}
             </p>

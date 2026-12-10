@@ -1,7 +1,9 @@
 import {
   Body,
+  Delete,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -16,6 +18,7 @@ import {
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -101,5 +104,18 @@ export class ServicesController {
     @Body() dto: SetServiceActiveDto,
   ): Promise<ServiceDto> {
     return this.servicesService.setActive(id, dto.isActive);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @Can(UsersPolicy, 'manage')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Xóa vĩnh viễn dịch vụ' })
+  @ApiNoContentResponse({ description: 'Đã xóa dịch vụ.' })
+  @ApiConflictResponse({ description: 'Không thể xóa dịch vụ đang được lịch đặt tham chiếu.' })
+  @ApiNotFoundResponse({ description: 'Không tìm thấy dịch vụ.' })
+  @ApiForbiddenResponse({ description: 'Chỉ ADMIN có thể xóa dịch vụ.' })
+  delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.servicesService.delete(id);
   }
 }

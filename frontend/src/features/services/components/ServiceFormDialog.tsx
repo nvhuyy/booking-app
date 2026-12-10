@@ -140,7 +140,7 @@ function ServiceFormContent({
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <Label htmlFor="service-base-price">Giá (VND)</Label>
+            <Label htmlFor="service-base-price">Giá mỗi người (VND)</Label>
             <Input
               id="service-base-price"
               type="number"
@@ -170,7 +170,7 @@ function ServiceFormContent({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="service-capacity">Sức chứa</Label>
+            <Label htmlFor="service-capacity">Sức chứa (người)</Label>
             <Input
               id="service-capacity"
               type="number"

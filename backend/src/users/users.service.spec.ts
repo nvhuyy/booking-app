@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
+import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UsersRepository } from './users.repository.js';
@@ -10,6 +11,7 @@ describe('UsersService', () => {
   let service: UsersService;
   const usersRepository = {
     findById: vi.fn(),
+    delete: vi.fn(),
     setActive: vi.fn(),
   };
   const passwordHasher = { hash: vi.fn() };
@@ -50,5 +52,26 @@ describe('UsersService', () => {
       service.setActive('admin-id', false, 'admin-id'),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(usersRepository.setActive).not.toHaveBeenCalled();
+  });
+
+  it('deletes another user and preserves users referenced by bookings', async () => {
+    usersRepository.delete.mockResolvedValueOnce(true);
+    await expect(
+      service.delete('user-id', 'admin-id'),
+    ).resolves.toBeUndefined();
+
+    usersRepository.delete.mockRejectedValueOnce(
+      new QueryFailedError('DELETE FROM users', [], { code: '23503' }),
+    );
+    await expect(
+      service.delete('user-id', 'admin-id'),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('prevents an administrator from deleting their own account', async () => {
+    await expect(
+      service.delete('admin-id', 'admin-id'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(usersRepository.delete).not.toHaveBeenCalled();
   });
 });

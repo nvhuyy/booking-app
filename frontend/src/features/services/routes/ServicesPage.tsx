@@ -80,12 +80,10 @@ export default function ServicesPage() {
   });
   const isAdmin = currentUser?.roles.includes("ADMIN") ?? false;
   // Filter đang được chỉnh sửa
-  const [draftFilters, setDraftFilters] =
-    useState<ServiceFilterValues>(DEFAULT_FILTERS);
+  const [draftFilters, setDraftFilters] = useState<ServiceFilterValues>(DEFAULT_FILTERS);
 
   // Filter đang thực sự được áp dụng
-  const [appliedFilters, setAppliedFilters] =
-    useState<ServiceFilterValues>(DEFAULT_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState<ServiceFilterValues>(DEFAULT_FILTERS);
 
   // Current page
   const [page, setPage] = useState(1);

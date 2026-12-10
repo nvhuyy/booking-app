@@ -72,6 +72,9 @@ Các giá trị mẫu được khai báo trong [.env.example](./.env.example):
 | `FRONTEND_PORT` | Port frontend trên máy host, mặc định `3001` |
 | `FRONTEND_URL` | Origin frontend được backend cho phép qua CORS |
 | `VITE_API_BASE_URL` | URL API frontend sử dụng; mặc định `/api` để đi qua Nginx |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | Máy chủ SMTP; dùng `SMTP_SECURE=true` khi nhà cung cấp yêu cầu TLS trực tiếp |
+| `SMTP_USER`, `SMTP_PASS` | Thông tin xác thực SMTP; cần cấu hình đồng thời nếu máy chủ yêu cầu đăng nhập |
+| `SMTP_FROM` | Địa chỉ người gửi email đặt lại mật khẩu |
 | `JWT_SECRET` | Khóa ký access token; hãy thay bằng giá trị ngẫu nhiên đủ mạnh |
 | `NODE_ENV` | Chế độ chạy; dùng `production` khi triển khai thật |
 
@@ -159,6 +162,9 @@ Lệnh seed chỉ dành cho phát triển; mật khẩu mẫu trong source là `
 - Mật khẩu được hash; API trả access token JWT và đặt refresh token trong cookie
   `HttpOnly`. Access token có thời hạn 15 phút; cookie refresh có `maxAge` 7
   ngày và token được xoay vòng mỗi lần sử dụng.
+- Người dùng có thể yêu cầu email đặt lại mật khẩu. Liên kết dùng một lần, hết
+  hạn sau 30 phút; sau khi đặt lại, các phiên refresh hiện có bị thu hồi. Cần
+  cấu hình SMTP để gửi email.
 - Frontend giữ access token trong bộ nhớ và gửi token bằng header `Authorization:
   Bearer`. Khi API trả `401`, client tự thử refresh bằng cookie rồi gửi lại
   request; nếu refresh thất bại, trạng thái đăng nhập được xóa.

@@ -6,6 +6,7 @@ import ServicePage from "./features/services/routes/ServicePage";
 import CustomerBookingHistoryPage from "./features/bookings/routes/CustomerBookingHistoryPage";
 import StatisticsPage from "./features/statistics/routes/StatisticsPage";
 import UsersPage from "./features/users/routes/UsersPage";
+import ResetPasswordPage from "./features/auth/routes/ResetPasswordPage";
 
 export const router = createBrowserRouter([
   {
@@ -35,6 +36,10 @@ export const router = createBrowserRouter([
       {
         path: "users",
         element: <UsersPage />,
+      },
+      {
+        path: "reset-password",
+        element: <ResetPasswordPage />,
       },
     ],
   },

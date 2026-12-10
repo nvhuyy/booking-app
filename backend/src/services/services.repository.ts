@@ -108,6 +108,11 @@ export class ServicesRepository {
     return this.findById(id);
   }
 
+  async delete(id: string): Promise<boolean> {
+    const result = await this.repo.delete({ id });
+    return (result.affected ?? 0) > 0;
+  }
+
   exists(id: string): Promise<boolean> {
     return this.repo.exists({ where: { id } });
   }

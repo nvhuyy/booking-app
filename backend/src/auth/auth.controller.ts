@@ -16,13 +16,14 @@ import type { CookieOptions, Request, Response } from 'express';
 import { Can } from '@nestjs/authorization';
 
 import type { User } from '../users/user.js';
-import { ChangePasswordDto } from './change-password.dto.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import {
-  LoginDto,
-  RegisterDto,
-  TokenResponseDto,
-} from './auth.dto.js';
+  RequestPasswordResetDto,
+  ResetPasswordDto,
+} from './dto/password-reset.dto.js';
+import { LoginDto, RegisterDto, TokenResponseDto } from './dto/auth.dto.js';
 import { CredentialsService } from './credentials.service.js';
+import { PasswordResetService } from './password-reset.service.js';
 
 const REFRESH_TOKEN_COOKIE_KEY = 'refreshToken';
 
@@ -43,6 +44,7 @@ export class AuthController {
   constructor(
     private readonly credentialsService: CredentialsService,
     private readonly tokenService: TokenService,
+    private readonly passwordResetService: PasswordResetService,
   ) { }
 
   @Public()
@@ -97,6 +99,38 @@ export class AuthController {
       dto.currentPassword,
       dto.newPassword,
     );
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Gửi liên kết đặt lại mật khẩu',
+    description:
+      'Luôn trả về cùng một phản hồi bất kể email có tài khoản hay không.',
+  })
+  @ApiNoContentResponse({ description: 'Nếu tài khoản tồn tại, email sẽ được gửi' })
+  @ApiBadRequestResponse({ description: 'Email không hợp lệ' })
+  async forgotPassword(
+    @Body() dto: RequestPasswordResetDto,
+  ): Promise<void> {
+    await this.passwordResetService.requestReset(dto.email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Đặt mật khẩu mới bằng liên kết email' })
+  @ApiNoContentResponse({ description: 'Đặt lại mật khẩu thành công' })
+  @ApiBadRequestResponse({
+    description: 'Dữ liệu không hợp lệ hoặc liên kết đã hết hạn',
+  })
+  async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+    const userId = await this.passwordResetService.resetPassword(
+      dto.token,
+      dto.newPassword,
+    );
+    await this.tokenService.revokeAll(userId);
   }
 
   // Refresh token xoay vòng: mỗi token chỉ dùng 1 lần, đổi lấy cặp token mới.
@@ -173,7 +207,7 @@ export class AuthController {
     user: User,
     res: Response,
   ): Promise<TokenResponseDto> {
-    // refreshToken lưu ở server là mặc định ở ram nên nếu dev reload sẽ mất refreshToken
+    // Refresh token families are persisted by AuthModule.
     const tokenPair = await this.tokenService.issue(user.id, {
       method: 'password',
       claims: {

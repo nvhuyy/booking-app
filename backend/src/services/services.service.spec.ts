@@ -1,7 +1,9 @@
 import {
+  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ServiceEntity } from './service.entity.js';
@@ -12,6 +14,7 @@ describe('ServicesService', () => {
   let service: ServicesService;
   const servicesRepository = {
     create: vi.fn(),
+    delete: vi.fn(),
     findAll: vi.fn(),
     update: vi.fn(),
   };
@@ -75,6 +78,26 @@ describe('ServicesService', () => {
       id: 'service-id',
       isActive: false,
     });
+  });
+
+  it('deletes a service and rejects deletion when bookings reference it', async () => {
+    servicesRepository.delete.mockResolvedValueOnce(true);
+    await expect(service.delete('service-id')).resolves.toBeUndefined();
+
+    servicesRepository.delete.mockRejectedValueOnce(
+      new QueryFailedError('DELETE FROM services', [], { code: '23503' }),
+    );
+    await expect(service.delete('service-id')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+  });
+
+  it('throws not found when deleting a missing service', async () => {
+    servicesRepository.delete.mockResolvedValue(false);
+
+    await expect(service.delete('missing-id')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('includes disabled services only for the management list', async () => {

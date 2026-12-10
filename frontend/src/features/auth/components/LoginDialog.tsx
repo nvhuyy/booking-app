@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import {
+  useAuthForgotPassword,
   useAuthLogin,
   useAuthRegister,
 } from "@/api/generated/endpoints/auth/auth";
@@ -16,8 +17,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useAuthStore } from "@/features/auth/stores/auth-store";
 import { getUserFacingErrorMessage } from "@/lib/error-messages";
+import {
+  isStrongPassword,
+  STRONG_PASSWORD_HINT,
+  STRONG_PASSWORD_MIN_LENGTH,
+} from "@/lib/password-policy";
 
 type Props = {
   isOpen: boolean;
@@ -26,20 +33,27 @@ type Props = {
 
 export default function LoginDialog({ isOpen, onClose }: Props) {
   const [isRegistering, setIsRegistering] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [isResetEmailSent, setIsResetEmailSent] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const queryClient = useQueryClient();
+  const forgotPasswordMutation = useAuthForgotPassword();
   const loginMutation = useAuthLogin();
   const registerMutation = useAuthRegister();
 
   const isSubmitting =
-    loginMutation.isPending || registerMutation.isPending;
+    forgotPasswordMutation.isPending ||
+    loginMutation.isPending ||
+    registerMutation.isPending;
 
   const resetForm = () => {
     setEmail("");
     setPassword("");
     setIsRegistering(false);
+    setIsForgotPassword(false);
+    setIsResetEmailSent(false);
   };
 
   const handleOpenChange = (open: boolean) => {
@@ -49,11 +63,35 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
     }
   };
 
+  const handleForgotPassword = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+
+    try {
+      await forgotPasswordMutation.mutateAsync({
+        data: { email: email.trim() },
+      });
+      setIsResetEmailSent(true);
+    } catch (error) {
+      toast.error(
+        getUserFacingErrorMessage(
+          error,
+          "Không thể gửi email lúc này. Vui lòng thử lại.",
+        ),
+      );
+    }
+  };
+
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!email.trim() || !password) {
       toast.error("Vui lòng nhập email và mật khẩu.");
+      return;
+    }
+    if (isRegistering && !isStrongPassword(password)) {
+      toast.error(STRONG_PASSWORD_HINT);
       return;
     }
 
@@ -100,10 +138,70 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {isRegistering ? "Đăng ký tài khoản" : "Đăng nhập"}
+            {isForgotPassword
+              ? "Quên mật khẩu"
+              : isRegistering
+                ? "Đăng ký tài khoản"
+                : "Đăng nhập"}
           </DialogTitle>
         </DialogHeader>
 
+        {isForgotPassword ? (
+          isResetEmailSent ? (
+            <div className="space-y-4 text-sm">
+              <p className="text-muted-foreground">
+                Nếu email này đã đăng ký, hướng dẫn đặt lại mật khẩu sẽ được gửi
+                đến hộp thư của bạn.
+              </p>
+              <Button
+                className="w-full"
+                type="button"
+                onClick={() => {
+                  setIsForgotPassword(false);
+                  setIsResetEmailSent(false);
+                }}
+              >
+                Quay lại đăng nhập
+              </Button>
+            </div>
+          ) : (
+            <form
+              className="space-y-3 text-sm"
+              onSubmit={handleForgotPassword}
+            >
+              <p className="text-muted-foreground">
+                Nhập email tài khoản để nhận liên kết đặt lại mật khẩu.
+              </p>
+              <Input
+                autoComplete="email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="Email"
+                required
+              />
+              <Button
+                className="w-full"
+                type="submit"
+                disabled={isSubmitting}
+              >
+                {forgotPasswordMutation.isPending
+                  ? "Đang gửi..."
+                  : "Gửi liên kết đặt lại mật khẩu"}
+              </Button>
+              <p className="text-center">
+                <button
+                  className="text-blue-600 hover:underline"
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setIsForgotPassword(false)}
+                >
+                  Quay lại đăng nhập
+                </button>
+              </p>
+            </form>
+          )
+        ) : (
         <form className="space-y-3 text-sm" onSubmit={handleSubmit}>
           {isRegistering && (
             <>
@@ -127,22 +225,40 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
             required
           />
 
-          <Input
+          <PasswordInput
             autoComplete={
               isRegistering ? "new-password" : "current-password"
             }
-            type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Mật khẩu"
+            minLength={isRegistering ? STRONG_PASSWORD_MIN_LENGTH : undefined}
+            pattern={
+              isRegistering
+                ? "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{12,128}$"
+                : undefined
+            }
             required
           />
 
-          {/* {isRegistering && (
-            <p className="text-muted-foreground">
-              Mật khẩu cần ít nhất 12 ký tự, gồm chữ hoa, chữ thường và số.
+          {isRegistering && (
+            <p className="text-xs text-muted-foreground">
+              {STRONG_PASSWORD_HINT}
             </p>
-          )} */}
+          )}
+
+          {!isRegistering && (
+            <div className="text-right">
+              <button
+                className="text-blue-600 hover:underline"
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setIsForgotPassword(true)}
+              >
+                Quên mật khẩu?
+              </button>
+            </div>
+          )}
 
           <Button
             className="w-full"
@@ -170,6 +286,7 @@ export default function LoginDialog({ isOpen, onClose }: Props) {
             </button>
           </p>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

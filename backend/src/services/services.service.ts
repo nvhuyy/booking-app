@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,6 +11,7 @@ import { FindServicesQueryDto } from './dto/find-services-query.dto.js';
 import { PaginatedServicesDto } from './dto/paginated-services.dto.js';
 import { ServicesRepository } from './services.repository.js';
 import { UpdateServiceDto } from './dto/update-service.dto.js';
+import { isPostgresForeignKeyViolation } from '../database/postgres-errors.js';
 
 // Gom việc map entity -> DTO vào một chỗ, sau này tách view theo role chỉ cần sửa ở đây
 function toServiceDto(entity: ServiceEntity): ServiceDto {
@@ -74,6 +76,22 @@ export class ServicesService {
       throw new NotFoundException('Không tìm thấy dịch vụ');
     }
     return toServiceDto(service);
+  }
+
+  async delete(id: string): Promise<void> {
+    try {
+      const deleted = await this.servicesRepository.delete(id);
+      if (!deleted) {
+        throw new NotFoundException('Không tìm thấy dịch vụ');
+      }
+    } catch (error) {
+      if (isPostgresForeignKeyViolation(error)) {
+        throw new ConflictException(
+          'Không thể xóa dịch vụ vì vẫn còn lịch đặt liên quan.',
+        );
+      }
+      throw error;
+    }
   }
 
   private assertRange(

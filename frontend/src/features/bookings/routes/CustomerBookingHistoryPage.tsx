@@ -223,8 +223,8 @@ export default function CustomerBookingHistoryPage() {
                     Đặt lúc: {formatBookingDateTime(booking.createdAt)}
                   </p>
                   <p>
-                    {booking.numBookingSlot} lượt ·{" "}
-                    {booking.sessionMinutesAtBooking} phút/lượt
+                    {booking.numBookingSlot} người ·{" "}
+                    {booking.sessionMinutesAtBooking} phút
                   </p>
                   <p className="font-semibold">
                     {formatBookingCurrency(booking.priceAtBooking)}

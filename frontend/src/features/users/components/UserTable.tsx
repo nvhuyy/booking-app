@@ -1,4 +1,4 @@
-import { LogOut, Power } from "lucide-react";
+import { LogOut, Power, Trash2 } from "lucide-react";
 
 import type { ManagedUserDto } from "@/api/generated/models";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ type Props = {
   pendingActionId?: string;
   onLogoutAll: (user: ManagedUserDto) => void;
   onSetActive: (user: ManagedUserDto) => void;
+  onDelete: (user: ManagedUserDto) => void;
 };
 
 const roleLabels: Record<string, string> = {
@@ -30,6 +31,7 @@ export default function UserTable({
   pendingActionId,
   onLogoutAll,
   onSetActive,
+  onDelete,
 }: Props) {
   if (users.length === 0) {
     return (
@@ -57,6 +59,7 @@ export default function UserTable({
               const isCurrentUser = user.id === currentUserId;
               const isPending = user.id === pendingActionId;
               const cannotDeactivateSelf = isCurrentUser && user.isActive;
+              const cannotDeleteSelf = isCurrentUser;
 
               return (
                 <tr key={user.id} className="hover:bg-muted/30">
@@ -66,27 +69,27 @@ export default function UserTable({
                       <span className="text-xs font-normal text-muted-foreground">Bạn</span>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 align-middle">
                     <div className="flex flex-wrap gap-1.5">
                       {user.roles.map((role) => (
                         <span
                           key={role}
-                          className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200"
+                          className="inline-flex items-center whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200/80"
                         >
                           {roleLabels[role] ?? role}
                         </span>
                       ))}
                     </div>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 align-middle">
                     <span
                       className={
                         user.isActive
-                          ? "rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200"
-                          : "rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600 ring-1 ring-stone-200"
+                          ? "inline-flex items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200/80"
+                          : "inline-flex items-center whitespace-nowrap rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-rose-200/80"
                       }
                     >
-                      {user.isActive ? "Đang hoạt động" : "Đã vô hiệu hóa"}
+                      {user.isActive ? "Hoạt động" : "Đã khóa"}
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
@@ -102,7 +105,7 @@ export default function UserTable({
                         onClick={() => onLogoutAll(user)}
                       >
                         <LogOut className="size-3.5" />
-                        Đăng xuất mọi nơi
+                        Thu hồi phiên
                       </Button>
                       <Button
                         type="button"
@@ -117,7 +120,22 @@ export default function UserTable({
                         onClick={() => onSetActive(user)}
                       >
                         <Power className="size-3.5" />
-                        {user.isActive ? "Vô hiệu hóa" : "Kích hoạt"}
+                        {user.isActive ? "Tạm khóa" : "Kích hoạt"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        disabled={isPending || cannotDeleteSelf}
+                        title={
+                          cannotDeleteSelf
+                            ? "Không thể xóa tài khoản đang đăng nhập"
+                            : undefined
+                        }
+                        onClick={() => onDelete(user)}
+                      >
+                        <Trash2 className="size-3.5" />
+                        Xóa
                       </Button>
                     </div>
                   </td>

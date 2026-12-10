@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import {
   Select,
   SelectContent,
@@ -13,6 +14,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CreateManagedUserDtoRole } from "@/api/generated/models";
+import {
+  STRONG_PASSWORD_HINT,
+  STRONG_PASSWORD_MIN_LENGTH,
+} from "@/lib/password-policy";
 
 export type NewManagedUser = {
   email: string;
@@ -44,9 +49,9 @@ export default function CreateUserForm({ isSubmitting, onSubmit }: Props) {
     <Card>
       <CardHeader>
         <CardTitle>Tạo người dùng nội bộ</CardTitle>
-        <p className="text-sm text-muted-foreground">
+        {/* <p className="text-sm text-muted-foreground">
           Chỉ tạo được tài khoản nhân viên hoặc quản trị viên.
-        </p>
+        </p> */}
       </CardHeader>
       <CardContent>
         <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
@@ -68,18 +73,22 @@ export default function CreateUserForm({ isSubmitting, onSubmit }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="managed-user-password">Mật khẩu</Label>
-            <Input
+            <PasswordInput
               id="managed-user-password"
-              type="password"
               autoComplete="new-password"
               value={values.password}
               onChange={(event) =>
                 setValues((current) => ({ ...current, password: event.target.value }))
               }
               maxLength={128}
+              minLength={STRONG_PASSWORD_MIN_LENGTH}
+              pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,128}$"
               placeholder="Nhập mật khẩu"
               required
             />
+            <p className="text-xs text-muted-foreground">
+              {STRONG_PASSWORD_HINT}
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -102,7 +111,7 @@ export default function CreateUserForm({ isSubmitting, onSubmit }: Props) {
 
           <Button className="w-full" type="submit" disabled={isSubmitting}>
             <UserPlus className="size-4" />
-            {isSubmitting ? "Đang tạo..." : "Tạo người dùng"}
+            {isSubmitting ? "Đang tạo..." : "Tạo mới"}
           </Button>
         </form>
       </CardContent>

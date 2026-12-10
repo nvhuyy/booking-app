@@ -10,6 +10,7 @@ describe('UsersController', () => {
     create: vi.fn(),
     logoutAll: vi.fn(),
     setActive: vi.fn(),
+    delete: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -64,5 +65,10 @@ describe('UsersController', () => {
       false,
       'admin-id',
     );
+  });
+
+  it('delegates user deletion with the current administrator id', async () => {
+    await controller.delete('user-id', 'admin-id');
+    expect(usersService.delete).toHaveBeenCalledWith('user-id', 'admin-id');
   });
 });

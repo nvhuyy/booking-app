@@ -1,4 +1,4 @@
-import { Clock, Pencil, Power, Users } from "lucide-react";
+import { Clock, Pencil, Power, Trash2, Users } from "lucide-react";
 
 import type { ServiceDto } from "@/api/generated/models";
 
@@ -12,6 +12,8 @@ interface ServiceDetailProps {
   onEdit?: () => void;
   onToggleActive?: () => void;
   isTogglingActive?: boolean;
+  onDelete?: () => void;
+  isDeleting?: boolean;
 }
 
 const vndFormatter = new Intl.NumberFormat("vi-VN", {
@@ -25,6 +27,8 @@ export default function ServiceDetail({
   onEdit,
   onToggleActive,
   isTogglingActive = false,
+  onDelete,
+  isDeleting = false,
 }: ServiceDetailProps) {
   return (
     <div className="space-y-6">
@@ -50,8 +54,18 @@ export default function ServiceDetail({
                 {isTogglingActive
                   ? "Đang cập nhật..."
                   : service.isActive
-                    ? "Vô hiệu hóa"
+                    ? "Tạm khóa"
                     : "Kích hoạt"}
+              </Button>
+            )}
+            {onDelete && (
+              <Button
+                variant="destructive"
+                onClick={onDelete}
+                disabled={isDeleting}
+              >
+                <Trash2 className="size-4" />
+                {isDeleting ? "Đang xóa..." : "Xóa"}
               </Button>
             )}
           </div>
@@ -65,7 +79,7 @@ export default function ServiceDetail({
               : "text-sm font-medium text-stone-600"
           }
         >
-          {service.isActive ? "Đang hoạt động" : "Đã vô hiệu hóa"}
+          {service.isActive ? "Hoạt động" : "Đã khóa"}
         </p>
       )}
 
@@ -103,7 +117,7 @@ export default function ServiceDetail({
               </div>
 
               <p className="font-semibold">
-                {service.sessionMinutes} phút/lượt
+                {service.sessionMinutes} phút
               </p>
             </div>
 
@@ -114,7 +128,7 @@ export default function ServiceDetail({
               </div>
 
               <p className="font-semibold">
-                {service.capacity} lượt
+                {service.capacity} người
               </p>
             </div>
           </div>
@@ -123,7 +137,7 @@ export default function ServiceDetail({
 
           <div className="rounded-lg bg-amber-50 p-4 dark:bg-amber-950/30">
             <p className="text-sm text-muted-foreground">
-              Giá mỗi lượt
+              Giá mỗi người
             </p>
 
             <p className="mt-1 text-2xl font-bold text-amber-600">

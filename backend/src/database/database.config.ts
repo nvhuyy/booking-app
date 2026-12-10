@@ -4,6 +4,9 @@ import type { DataSourceOptions } from 'typeorm';
 import { UserEntity } from '../users/user.entity.js';
 import { ServiceEntity } from '../services/service.entity.js';
 import { BookingEntity } from '../bookings/booking.entity.js';
+import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity.js';
+import { RefreshTokenFamilyEntity } from '../auth/refresh-token-family.entity.js';
+import { RefreshTokenEntity } from '../auth/refresh-token.entity.js';
 
 export const databaseOptions = (
   configService?: ConfigService,
@@ -27,7 +30,14 @@ export const databaseOptions = (
     uuidExtension: 'pgcrypto',
 
     // Thêm entity mới vào đây để CLI nhìn thấy khi generate migration
-    entities: [UserEntity, ServiceEntity, BookingEntity],
+    entities: [
+      UserEntity,
+      ServiceEntity,
+      BookingEntity,
+      PasswordResetTokenEntity,
+      RefreshTokenEntity,
+      RefreshTokenFamilyEntity,
+    ],
 
     // Khớp cả .ts (CLI/dev) lẫn .js (build). Cần Node >= 20.11 cho import.meta.dirname
     migrations: [join(import.meta.dirname, 'migrations', '*.{ts,js}')],

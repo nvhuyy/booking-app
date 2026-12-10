@@ -16,6 +16,8 @@ import type {
   ChangePasswordDto,
   LoginDto,
   RegisterDto,
+  RequestPasswordResetDto,
+  ResetPasswordDto,
   TokenResponseDto,
 } from "../../models";
 
@@ -297,6 +299,199 @@ export const useAuthChangePassword = <
     getAuthChangePasswordMutationOptions(options),
     queryClient,
   );
+};
+/**
+ * Luôn trả về cùng một phản hồi bất kể email có tài khoản hay không.
+ * @summary Gửi liên kết đặt lại mật khẩu
+ */
+export const authForgotPassword = (
+  requestPasswordResetDto: BodyType<RequestPasswordResetDto>,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>(
+    {
+      url: `/api/auth/forgot-password`,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      data: requestPasswordResetDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getAuthForgotPasswordMutationKey = () =>
+  ["authForgotPassword"] as const;
+
+export const getAuthForgotPasswordMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authForgotPassword>>,
+    TError,
+    AuthForgotPasswordMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof authForgotPassword>>,
+  TError,
+  AuthForgotPasswordMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAuthForgotPasswordMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof authForgotPassword>>,
+    AuthForgotPasswordMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return authForgotPassword(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AuthForgotPasswordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof authForgotPassword>>
+>;
+export type AuthForgotPasswordMutationBody = BodyType<RequestPasswordResetDto>;
+export type AuthForgotPasswordMutationError = ErrorType<void>;
+export type AuthForgotPasswordMutationVariables = {
+  data: BodyType<RequestPasswordResetDto>;
+};
+
+/**
+ * Luôn trả về cùng một phản hồi bất kể email có tài khoản hay không.
+ * @summary Gửi liên kết đặt lại mật khẩu
+ */
+export const useAuthForgotPassword = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof authForgotPassword>>,
+      TError,
+      AuthForgotPasswordMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof authForgotPassword>>,
+  TError,
+  AuthForgotPasswordMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAuthForgotPasswordMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * @summary Đặt mật khẩu mới bằng liên kết email
+ */
+export const authResetPassword = (
+  resetPasswordDto: BodyType<ResetPasswordDto>,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>(
+    {
+      url: `/api/auth/reset-password`,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      data: resetPasswordDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getAuthResetPasswordMutationKey = () =>
+  ["authResetPassword"] as const;
+
+export const getAuthResetPasswordMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authResetPassword>>,
+    TError,
+    AuthResetPasswordMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof authResetPassword>>,
+  TError,
+  AuthResetPasswordMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAuthResetPasswordMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof authResetPassword>>,
+    AuthResetPasswordMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return authResetPassword(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AuthResetPasswordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof authResetPassword>>
+>;
+export type AuthResetPasswordMutationBody = BodyType<ResetPasswordDto>;
+export type AuthResetPasswordMutationError = ErrorType<void>;
+export type AuthResetPasswordMutationVariables = {
+  data: BodyType<ResetPasswordDto>;
+};
+
+/** @summary Đặt mật khẩu mới bằng liên kết email */
+export const useAuthResetPassword = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof authResetPassword>>,
+      TError,
+      AuthResetPasswordMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof authResetPassword>>,
+  TError,
+  AuthResetPasswordMutationVariables,
+  TContext
+> => {
+  return useMutation(getAuthResetPasswordMutationOptions(options), queryClient);
 };
 /**
  * Refresh token xoay vòng: mỗi token chỉ dùng 1 lần. Nếu token bị dùng lại, toàn bộ family bị thu hồi.

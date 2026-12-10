@@ -631,3 +631,45 @@ export const useServicesSetActive = <
 > => {
   return useMutation(getServicesSetActiveMutationOptions(options), queryClient);
 };
+
+export const servicesDelete = (
+  id: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) =>
+  customInstance<void>(
+    { url: `/api/services/${id}`, method: "DELETE", signal },
+    options,
+  );
+
+export type ServicesDeleteMutationVariables = { id: string };
+
+export const useServicesDelete = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      void,
+      TError,
+      ServicesDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  void,
+  TError,
+  ServicesDeleteMutationVariables,
+  TContext
+> => {
+  const mutationFn: MutationFunction<void, ServicesDeleteMutationVariables> = ({
+    id,
+  }) => servicesDelete(id, options?.request);
+
+  return useMutation(
+    { mutationFn, ...options?.mutation },
+    queryClient,
+  );
+};

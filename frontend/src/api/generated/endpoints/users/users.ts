@@ -591,3 +591,42 @@ export const useUsersSetActive = <TError = ErrorType<void>, TContext = unknown>(
 > => {
   return useMutation(getUsersSetActiveMutationOptions(options), queryClient);
 };
+
+export const usersDelete = (
+  id: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) =>
+  customInstance<void>(
+    { url: `/api/users/${id}`, method: "DELETE", signal },
+    options,
+  );
+
+export type UsersDeleteMutationVariables = { id: string };
+
+export const useUsersDelete = <TError = ErrorType<void>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      void,
+      TError,
+      UsersDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  void,
+  TError,
+  UsersDeleteMutationVariables,
+  TContext
+> => {
+  const mutationFn: MutationFunction<void, UsersDeleteMutationVariables> = ({
+    id,
+  }) => usersDelete(id, options?.request);
+
+  return useMutation(
+    { mutationFn, ...options?.mutation },
+    queryClient,
+  );
+};

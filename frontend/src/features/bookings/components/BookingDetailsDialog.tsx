@@ -10,6 +10,7 @@ import {
 import type { BookingResponseDto } from "@/api/generated/models";
 
 import { Button } from "@/components/ui/button";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -49,6 +50,7 @@ export default function BookingDetailsDialog({
 
   const [transactionId, setTransactionId] = useState("");
   const [amount, setAmount] = useState(String(booking.priceAtBooking));
+  const [isCancelConfirmationOpen, setIsCancelConfirmationOpen] = useState(false);
 
   const canSubmit = canConfirm && booking.status === "PENDING_PAYMENT";
   const canCancel =
@@ -61,8 +63,8 @@ export default function BookingDetailsDialog({
     ["Hạn thanh toán", booking.expiresAt ? formatBookingDateTime(booking.expiresAt) : "---"],
     ["Bắt đầu", formatBookingDateTime(booking.startTime)],
     ["Kết thúc", formatBookingDateTime(booking.endTime)],
-    ["Số lượt", `${booking.numBookingSlot} lượt`],
-    ["Thời gian mỗi lượt", `${booking.sessionMinutesAtBooking} phút`],
+    ["Số người", `${booking.numBookingSlot} người`],
+    ["Thời lượng", `${booking.sessionMinutesAtBooking} phút`],
     ["Tổng giá", formatBookingCurrency(booking.priceAtBooking)],
     ["Mã giao dịch", booking.paymentTransactionId ?? "---"],
     // ["Xác nhận bởi", `${booking.paymentConfirmationSource ?? "-"} - ${booking.confirmedByStaffId ?? "-"}`],
@@ -119,8 +121,6 @@ export default function BookingDetailsDialog({
   };
 
   const handleCancel = async () => {
-    if (!window.confirm("Bạn có chắc chắn muốn hủy booking này?")) return;
-
     try {
       await cancelMutation.mutateAsync({ id: booking.id });
 
@@ -213,7 +213,7 @@ export default function BookingDetailsDialog({
                 size="sm"
                 disabled={confirmMutation.isPending}
               >
-                {confirmMutation.isPending ? "Đang duyệt..." : "Xác nhận"}
+                {confirmMutation.isPending ? "Đang duyệt..." : "Duyệt"}
               </Button>
 
               {canCancel && (
@@ -221,16 +221,29 @@ export default function BookingDetailsDialog({
                   type="button"
                   variant="destructive"
                   size="sm"
-                  onClick={handleCancel}
+                  onClick={() => setIsCancelConfirmationOpen(true)}
                   disabled={cancelMutation.isPending}
                 >
-                  {cancelMutation.isPending ? "Đang hủy..." : "Hủy"}
+                  {cancelMutation.isPending ? "Đang hủy..." : "Hủy lịch"}
                 </Button>
               )}
             </section>
           )}
         </div>
       </DialogContent>
+      <ConfirmDialog
+        open={isCancelConfirmationOpen}
+        onOpenChange={setIsCancelConfirmationOpen}
+        title="Hủy lịch đặt?"
+        description="Bạn có chắc chắn muốn hủy booking này?"
+        confirmLabel="Hủy lịch"
+        confirmVariant="destructive"
+        isPending={cancelMutation.isPending}
+        onConfirm={() => {
+          setIsCancelConfirmationOpen(false);
+          void handleCancel();
+        }}
+      />
     </Dialog>
   );
 }
