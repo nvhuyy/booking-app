@@ -58,7 +58,20 @@ async function seedUsers(app: INestApplicationContext) {
       continue;
     }
 
-    await users.create(email, passwordHash, [role]);
+    if (role === 'ADMIN') {
+      const { total } = await users.findPage({ role: 'ADMIN', limit: 1 });
+      if (total > 0) {
+        console.log('[ADMIN] đã có tài khoản quản trị, bỏ qua tài khoản seed');
+        continue;
+      }
+    }
+
+    await users.create(
+      email,
+      passwordHash,
+      [role],
+      role === 'CUSTOMER' ? new Date() : null,
+    );
     console.log(`[${role}] đã tạo ${email}`);
   }
 }

@@ -5,6 +5,7 @@ import { AuthController } from './auth.controller.js';
 import { CredentialsService } from './credentials.service.js';
 import { TokenService } from '@nestjs/authentication';
 import { PasswordResetService } from './password-reset.service.js';
+import { EmailVerificationService } from './email-verification.service.js';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -22,6 +23,11 @@ describe('AuthController', () => {
   const passwordResetService = {
     requestReset: vi.fn(),
     resetPassword: vi.fn(),
+  };
+  const emailVerificationService = {
+    register: vi.fn(),
+    resend: vi.fn(),
+    verify: vi.fn(),
   };
   const response = {
     cookie: vi.fn(),
@@ -41,24 +47,33 @@ describe('AuthController', () => {
         { provide: CredentialsService, useValue: credentialsService },
         { provide: TokenService, useValue: tokenService },
         { provide: PasswordResetService, useValue: passwordResetService },
+        { provide: EmailVerificationService, useValue: emailVerificationService },
       ],
     }).compile();
 
     controller = module.get<AuthController>(AuthController);
   });
 
-  it('registers a user and sets the refresh cookie', async () => {
-    credentialsService.register.mockResolvedValue(user);
-    tokenService.issue.mockResolvedValue({
-      accessToken: 'access-token',
-      refreshToken: 'refresh-token',
-      expiresIn: 900,
-    });
-
+  it('registers a user without creating a login session', async () => {
     await expect(
-      controller.register({ email: user.email, password: 'Password1!' } as any, response),
-    ).resolves.toEqual({ accessToken: 'access-token', expiresIn: 900 });
-    expect(response.cookie).toHaveBeenCalled();
+      controller.register({ email: user.email, password: 'Password1!' } as any),
+    ).resolves.toBeUndefined();
+    expect(emailVerificationService.register).toHaveBeenCalledWith(
+      user.email,
+      'Password1!',
+    );
+    expect(tokenService.issue).not.toHaveBeenCalled();
+    expect(response.cookie).not.toHaveBeenCalled();
+  });
+
+  it('delegates email verification and resend requests', async () => {
+    await controller.verifyEmail({ token: 'verification-token' } as any);
+    await controller.resendVerification({ email: user.email } as any);
+
+    expect(emailVerificationService.verify).toHaveBeenCalledWith(
+      'verification-token',
+    );
+    expect(emailVerificationService.resend).toHaveBeenCalledWith(user.email);
   });
 
   it('rejects login for invalid credentials', async () => {

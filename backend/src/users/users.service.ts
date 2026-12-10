@@ -36,7 +36,7 @@ export class UsersService {
     const user = await this.usersRepository.create(
       dto.email,
       await this.passwordHasher.hash(dto.password),
-      [dto.role],
+      ['STAFF'],
     );
     return toManagedUserDto(user);
   }

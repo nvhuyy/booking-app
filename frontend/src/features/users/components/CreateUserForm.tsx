@@ -7,14 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { CreateManagedUserDtoRole } from "@/api/generated/models";
-import {
   STRONG_PASSWORD_HINT,
   STRONG_PASSWORD_MIN_LENGTH,
 } from "@/lib/password-policy";
@@ -22,7 +14,6 @@ import {
 export type NewManagedUser = {
   email: string;
   password: string;
-  role: CreateManagedUserDtoRole;
 };
 
 type Props = {
@@ -33,7 +24,6 @@ type Props = {
 const initialValues: NewManagedUser = {
   email: "",
   password: "",
-  role: CreateManagedUserDtoRole.STAFF,
 };
 
 export default function CreateUserForm({ isSubmitting, onSubmit }: Props) {
@@ -49,9 +39,9 @@ export default function CreateUserForm({ isSubmitting, onSubmit }: Props) {
     <Card>
       <CardHeader>
         <CardTitle>Tạo người dùng nội bộ</CardTitle>
-        {/* <p className="text-sm text-muted-foreground">
-          Chỉ tạo được tài khoản nhân viên hoặc quản trị viên.
-        </p> */}
+        <p className="text-sm text-muted-foreground">
+          Tài khoản tạo mới luôn có vai trò Nhân viên.
+        </p>
       </CardHeader>
       <CardContent>
         <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
@@ -89,24 +79,6 @@ export default function CreateUserForm({ isSubmitting, onSubmit }: Props) {
             <p className="text-xs text-muted-foreground">
               {STRONG_PASSWORD_HINT}
             </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="managed-user-role">Vai trò</Label>
-            <Select
-              value={values.role}
-              onValueChange={(role: CreateManagedUserDtoRole) =>
-                setValues((current) => ({ ...current, role }))
-              }
-            >
-              <SelectTrigger id="managed-user-role" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={CreateManagedUserDtoRole.STAFF}>Nhân viên</SelectItem>
-                <SelectItem value={CreateManagedUserDtoRole.ADMIN}>Quản trị viên</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
 
           <Button className="w-full" type="submit" disabled={isSubmitting}>

@@ -50,7 +50,7 @@ export class UsersController {
   @Post()
   @Can(UsersPolicy, 'manage')
   @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: 'Tạo tài khoản STAFF hoặc ADMIN' })
+  @ApiOperation({ summary: 'Tạo tài khoản STAFF' })
   @ApiCreatedResponse({ type: ManagedUserDto })
   @ApiConflictResponse({ description: 'Email đã tồn tại.' })
   @ApiForbiddenResponse({ description: 'Chỉ ADMIN có thể truy cập.' })

@@ -5,5 +5,6 @@ export interface User {
   email: string;
   roles: Role[];
   isActive: boolean;
+  emailVerifiedAt?: Date | null;
   createdAt: Date;
 }

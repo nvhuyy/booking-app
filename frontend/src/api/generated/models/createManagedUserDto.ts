@@ -4,12 +4,9 @@
  * Booking App API
  * OpenAPI spec version: 1.0
  */
-import type { CreateManagedUserDtoRole } from "./createManagedUserDtoRole";
-
 export interface CreateManagedUserDto {
   /** @maxLength 254 */
   email: string;
   /** @maxLength 128 */
   password: string;
-  role: CreateManagedUserDtoRole;
 }

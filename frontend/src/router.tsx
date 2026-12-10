@@ -7,6 +7,7 @@ import CustomerBookingHistoryPage from "./features/bookings/routes/CustomerBooki
 import StatisticsPage from "./features/statistics/routes/StatisticsPage";
 import UsersPage from "./features/users/routes/UsersPage";
 import ResetPasswordPage from "./features/auth/routes/ResetPasswordPage";
+import VerifyEmailPage from "./features/auth/routes/VerifyEmailPage";
 
 export const router = createBrowserRouter([
   {
@@ -40,6 +41,10 @@ export const router = createBrowserRouter([
       {
         path: "reset-password",
         element: <ResetPasswordPage />,
+      },
+      {
+        path: "verify-email",
+        element: <VerifyEmailPage />,
       },
     ],
   },

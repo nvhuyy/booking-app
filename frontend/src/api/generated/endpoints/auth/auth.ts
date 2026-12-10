@@ -16,9 +16,11 @@ import type {
   ChangePasswordDto,
   LoginDto,
   RegisterDto,
+  ResendEmailVerificationDto,
   RequestPasswordResetDto,
   ResetPasswordDto,
   TokenResponseDto,
+  VerifyEmailDto,
 } from "../../models";
 
 import { customInstance } from "../../../mutator/custom-instance";
@@ -27,15 +29,15 @@ import type { ErrorType, BodyType } from "../../../mutator/custom-instance";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Đăng ký xong set refresh token vào cookie và trả access token, không cần login lại.
- * @summary Đăng ký tài khoản mới
+ * Gửi liên kết xác minh email. Cần xác minh trước khi đăng nhập.
+ * @summary Đăng ký tài khoản khách hàng
  */
 export const authRegister = (
   registerDto: BodyType<RegisterDto>,
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal,
 ) => {
-  return customInstance<TokenResponseDto>(
+  return customInstance<void>(
     {
       url: `/api/auth/register`,
       method: "POST",
@@ -95,8 +97,8 @@ export type AuthRegisterMutationError = ErrorType<void>;
 export type AuthRegisterMutationVariables = { data: BodyType<RegisterDto> };
 
 /**
- * Đăng ký xong set refresh token vào cookie và trả access token, không cần login lại.
- * @summary Đăng ký tài khoản mới
+ * Gửi liên kết xác minh email. Cần xác minh trước khi đăng nhập.
+ * @summary Đăng ký tài khoản khách hàng
  */
 export const useAuthRegister = <TError = ErrorType<void>, TContext = unknown>(
   options?: {
@@ -736,3 +738,52 @@ export const useAuthLogoutAll = <TError = ErrorType<void>, TContext = unknown>(
 > => {
   return useMutation(getAuthLogoutAllMutationOptions(options), queryClient);
 };
+
+export const authVerifyEmail = (
+  verifyEmailDto: BodyType<VerifyEmailDto>,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>(
+    {
+      url: `/api/auth/verify-email`,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      data: verifyEmailDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const useAuthVerifyEmail = () =>
+  useMutation({
+    mutationFn: ({ data }: { data: BodyType<VerifyEmailDto> }) =>
+      authVerifyEmail(data),
+  });
+
+export const authResendVerification = (
+  resendEmailVerificationDto: BodyType<ResendEmailVerificationDto>,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>(
+    {
+      url: `/api/auth/resend-verification`,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      data: resendEmailVerificationDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const useAuthResendVerification = () =>
+  useMutation({
+    mutationFn: ({
+      data,
+    }: {
+      data: BodyType<ResendEmailVerificationDto>;
+    }) => authResendVerification(data),
+  });

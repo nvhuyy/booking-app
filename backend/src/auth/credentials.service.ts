@@ -1,11 +1,12 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 
-import type { Role, User } from '../users/user.js';
+import type { User } from '../users/user.js';
 import { UsersRepository } from '../users/users.repository.js';
 
 @Injectable()
@@ -15,11 +16,15 @@ export class CredentialsService {
     private readonly passwordHasher: PasswordHasher,
   ) { }
 
-  async register(email: string, password: string, roles: Role[] = ['CUSTOMER']): Promise<User> {
+  async register(email: string, password: string): Promise<User> {
     if (await this.usersRepository.findByEmail(email)) {
       throw new ConflictException('Email đã tồn tại');
     }
-    return this.usersRepository.create(email, await this.passwordHasher.hash(password), roles);
+    return this.usersRepository.create(
+      email,
+      await this.passwordHasher.hash(password),
+      ['CUSTOMER'],
+    );
   }
 
   /** Trả về user, hoặc null nếu sai email/mật khẩu */
@@ -29,6 +34,14 @@ export class CredentialsService {
     const valid = await this.passwordHasher.verify(password, found?.passwordHash);
     if (!valid || !found || !found.user.isActive) {
       return null;
+    }
+    if (
+      found.user.roles.includes('CUSTOMER') &&
+      !found.user.emailVerifiedAt
+    ) {
+      throw new ForbiddenException(
+        'Email chưa được xác minh. Vui lòng kiểm tra hộp thư.',
+      );
     }
     // Độ khó scrypt đã đổi: nâng cấp hash cũ ngay lúc có mật khẩu gốc
     if (this.passwordHasher.needsRehash(found.passwordHash)) {

@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,8 @@ import { CredentialsService } from './credentials.service.js';
 describe('CredentialsService', () => {
   let service: CredentialsService;
   const usersRepository = {
+    create: vi.fn(),
+    findByEmail: vi.fn(),
     findCredentials: vi.fn(),
     findPasswordHashById: vi.fn(),
     updatePasswordHash: vi.fn(),
@@ -76,5 +78,46 @@ describe('CredentialsService', () => {
     await expect(
       service.verify('user@example.com', 'password'),
     ).resolves.toBeNull();
+  });
+
+  it('requires customer email verification before login', async () => {
+    usersRepository.findCredentials.mockResolvedValue({
+      user: {
+        id: 'user-id',
+        email: 'user@example.com',
+        roles: ['CUSTOMER'],
+        isActive: true,
+        emailVerifiedAt: null,
+        createdAt: new Date(),
+      },
+      passwordHash: 'password-hash',
+    });
+    passwordHasher.verify.mockResolvedValue(true);
+
+    await expect(
+      service.verify('user@example.com', 'Password123!'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('registers new public accounts as customers only', async () => {
+    const user = {
+      id: 'customer-id',
+      email: 'customer@example.com',
+      roles: ['CUSTOMER'],
+      isActive: true,
+      createdAt: new Date(),
+    };
+    usersRepository.findByEmail.mockResolvedValue(null);
+    usersRepository.create.mockResolvedValue(user);
+    passwordHasher.hash.mockResolvedValue('password-hash');
+
+    await expect(
+      service.register('customer@example.com', 'Password123!'),
+    ).resolves.toBe(user);
+    expect(usersRepository.create).toHaveBeenCalledWith(
+      'customer@example.com',
+      'password-hash',
+      ['CUSTOMER'],
+    );
   });
 });

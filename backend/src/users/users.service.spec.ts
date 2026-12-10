@@ -10,6 +10,7 @@ import { UsersService } from './users.service.js';
 describe('UsersService', () => {
   let service: UsersService;
   const usersRepository = {
+    create: vi.fn(),
     findById: vi.fn(),
     delete: vi.fn(),
     setActive: vi.fn(),
@@ -52,6 +53,30 @@ describe('UsersService', () => {
       service.setActive('admin-id', false, 'admin-id'),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(usersRepository.setActive).not.toHaveBeenCalled();
+  });
+
+  it('creates staff accounts only', async () => {
+    const createdUser = {
+      id: 'staff-id',
+      email: 'staff@example.com',
+      roles: ['STAFF'],
+      isActive: true,
+      createdAt: new Date(),
+    };
+    passwordHasher.hash.mockResolvedValue('password-hash');
+    usersRepository.create.mockResolvedValue(createdUser);
+
+    await expect(
+      service.create({
+        email: 'staff@example.com',
+        password: 'StrongPassword1!',
+      }),
+    ).resolves.toMatchObject({ roles: ['STAFF'] });
+    expect(usersRepository.create).toHaveBeenCalledWith(
+      'staff@example.com',
+      'password-hash',
+      ['STAFF'],
+    );
   });
 
   it('deletes another user and preserves users referenced by bookings', async () => {

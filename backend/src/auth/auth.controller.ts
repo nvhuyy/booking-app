@@ -3,9 +3,8 @@ import { CurrentUser, Public, TokenService } from '@nestjs/authentication';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
   ApiCookieAuth,
-  ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -21,9 +20,14 @@ import {
   RequestPasswordResetDto,
   ResetPasswordDto,
 } from './dto/password-reset.dto.js';
+import {
+  ResendEmailVerificationDto,
+  VerifyEmailDto,
+} from './dto/email-verification.dto.js';
 import { LoginDto, RegisterDto, TokenResponseDto } from './dto/auth.dto.js';
 import { CredentialsService } from './credentials.service.js';
 import { PasswordResetService } from './password-reset.service.js';
+import { EmailVerificationService } from './email-verification.service.js';
 
 const REFRESH_TOKEN_COOKIE_KEY = 'refreshToken';
 
@@ -45,23 +49,46 @@ export class AuthController {
     private readonly credentialsService: CredentialsService,
     private readonly tokenService: TokenService,
     private readonly passwordResetService: PasswordResetService,
+    private readonly emailVerificationService: EmailVerificationService,
   ) { }
 
   @Public()
   @Post('register')
+  @HttpCode(204)
   @ApiOperation({
-    summary: 'Đăng ký tài khoản mới',
-    description: 'Đăng ký xong set refresh token vào cookie và trả access token, không cần login lại.',
+    summary: 'Đăng ký tài khoản khách hàng',
+    description: 'Gửi liên kết xác minh email. Cần xác minh trước khi đăng nhập.',
   })
-  @ApiCreatedResponse({ type: TokenResponseDto, description: 'Đăng ký thành công' })
+  @ApiNoContentResponse({ description: 'Nếu cần xác minh, hướng dẫn sẽ được gửi qua email.' })
   @ApiBadRequestResponse({ description: 'Dữ liệu không hợp lệ (email sai định dạng, mật khẩu quá ngắn...)' })
-  // @ApiConflictResponse({ description: 'Email đã được sử dụng' }) // chỉ giữ nếu service ném ConflictException
   async register(
     @Body() dto: RegisterDto,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<TokenResponseDto> {
-    const user = await this.credentialsService.register(dto.email, dto.password);
-    return this.issueAndSetCookie(user, res);
+  ): Promise<void> {
+    await this.emailVerificationService.register(dto.email, dto.password);
+  }
+
+  @Public()
+  @Post('verify-email')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Xác minh địa chỉ email' })
+  @ApiNoContentResponse({ description: 'Email đã được xác minh.' })
+  @ApiBadRequestResponse({ description: 'Liên kết không hợp lệ hoặc đã hết hạn.' })
+  async verifyEmail(@Body() dto: VerifyEmailDto): Promise<void> {
+    await this.emailVerificationService.verify(dto.token);
+  }
+
+  @Public()
+  @Post('resend-verification')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Gửi lại liên kết xác minh email' })
+  @ApiNoContentResponse({
+    description: 'Nếu tài khoản cần xác minh, hướng dẫn sẽ được gửi qua email.',
+  })
+  @ApiBadRequestResponse({ description: 'Email không hợp lệ.' })
+  async resendVerification(
+    @Body() dto: ResendEmailVerificationDto,
+  ): Promise<void> {
+    await this.emailVerificationService.resend(dto.email);
   }
 
   @Public()
@@ -69,6 +96,7 @@ export class AuthController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Đăng nhập bằng email và mật khẩu' })
   @ApiOkResponse({ type: TokenResponseDto, description: 'Đăng nhập thành công' })
+  @ApiForbiddenResponse({ description: 'Email khách hàng chưa được xác minh' })
   @ApiBadRequestResponse({ description: 'Dữ liệu không hợp lệ' })
   @ApiUnauthorizedResponse({ description: 'Email hoặc mật khẩu không đúng' })
   async login(

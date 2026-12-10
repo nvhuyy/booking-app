@@ -51,6 +51,10 @@ export function getUserFacingErrorMessage(
   }
 
   if (status === 403) {
+    if (error.config?.url?.includes("/auth/login")) {
+      return apiMessage ?? "Email chưa được xác minh. Vui lòng kiểm tra hộp thư.";
+    }
+
     return "Bạn không có quyền thực hiện thao tác này.";
   }
 

@@ -54,7 +54,6 @@ export class PasswordResetService {
       `/reset-password?token=${encodeURIComponent(token)}`,
       this.configService.get<string>('FRONTEND_URL')?.trim() || 'http://localhost:3001',
     ).toString();
-    console.log(resetUrl)
     try {
       await this.mailService.sendPasswordResetEmail(email, resetUrl);
     } catch (error) {

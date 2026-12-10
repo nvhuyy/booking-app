@@ -22,7 +22,6 @@ export class MailService {
     const transporter = this.getTransporter();
     const resetMessage = `Dùng liên kết sau để đặt lại mật khẩu:\n${resetUrl}\n\nLiên kết có hiệu lực trong 30 phút.`;
 
-    console.log(resetMessage)
     try {
       await transporter.sendMail({
         from,
@@ -38,6 +37,36 @@ export class MailService {
       );
       throw new ServiceUnavailableException(
         'Không thể gửi email đặt lại mật khẩu lúc này. Vui lòng thử lại.',
+      );
+    }
+  }
+
+  async sendEmailVerificationEmail(
+    email: string,
+    verificationUrl: string,
+  ): Promise<void> {
+    const from = this.configService.get<string>('SMTP_FROM');
+    const transporter = this.getTransporter();
+    const safeUrl = verificationUrl
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;');
+    const message = 'Xác minh địa chỉ email của bạn bằng liên kết sau:';
+
+    try {
+      await transporter.sendMail({
+        from,
+        to: email,
+        subject: 'Xác minh email SmartCare',
+        text: `${message}\n${verificationUrl}\n\nLiên kết có hiệu lực trong 24 giờ.`,
+        html: `<p>${message}</p><p><a href="${safeUrl}">Xác minh email</a></p><p>Liên kết có hiệu lực trong 24 giờ.</p>`,
+      });
+    } catch (error) {
+      this.logger.error(
+        'Không thể gửi email xác minh.',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new ServiceUnavailableException(
+        'Không thể gửi email xác minh lúc này. Vui lòng thử lại.',
       );
     }
   }

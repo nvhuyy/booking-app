@@ -2,7 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
-  IsIn,
   IsNotEmpty,
   IsString,
   MaxLength,
@@ -18,8 +17,6 @@ import {
 const normalizeEmail = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 
-export const MANAGED_USER_ROLES = ['STAFF', 'ADMIN'] as const;
-
 export class CreateManagedUserDto {
   @ApiProperty({ example: 'staff@example.com' })
   @Transform(normalizeEmail)
@@ -34,10 +31,4 @@ export class CreateManagedUserDto {
   @MaxLength(128, { message: 'Mật khẩu tối đa 128 ký tự' })
   @Matches(STRONG_PASSWORD_PATTERN, { message: STRONG_PASSWORD_MESSAGE })
   password: string;
-
-  @ApiProperty({ enum: MANAGED_USER_ROLES, example: 'STAFF' })
-  @IsIn(MANAGED_USER_ROLES, {
-    message: 'Chỉ có thể tạo tài khoản STAFF hoặc ADMIN',
-  })
-  role: (typeof MANAGED_USER_ROLES)[number];
 }
