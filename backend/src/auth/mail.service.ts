@@ -26,7 +26,7 @@ export class MailService {
       await transporter.sendMail({
         from,
         to: email,
-        subject: 'Đặt lại mật khẩu SmartCare',
+        subject: 'Đặt lại mật khẩu HealthSpa',
         text: `${resetMessage}\n\nNếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.`,
         html: `<p>${resetMessage.replace(/\n/g, '<br>')}</p><p>Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.</p>`,
       });
@@ -56,7 +56,7 @@ export class MailService {
       await transporter.sendMail({
         from,
         to: email,
-        subject: 'Xác minh email SmartCare',
+        subject: 'Xác minh email HealthSpa',
         text: `${message}\n${verificationUrl}\n\nLiên kết có hiệu lực trong 24 giờ.`,
         html: `<p>${message}</p><p><a href="${safeUrl}">Xác minh email</a></p><p>Liên kết có hiệu lực trong 24 giờ.</p>`,
       });

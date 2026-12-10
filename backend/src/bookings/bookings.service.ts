@@ -48,7 +48,7 @@ export class BookingsService {
    * Sweep line algorithm.
    */
   private getMaxConcurrentSlots(
-    bookings: BookingEntity[],
+    bookings: BookingEntity[], // overlapping bookings
     startTime: Date,
     endTime: Date,
   ): number {
@@ -174,13 +174,12 @@ export class BookingsService {
 
         // 5. Find overlapping bookings.
 
-        const overlapping =
-          await this.bookingsRepository.findOverlappingBookings(
-            service.id,
-            startTime,
-            endTime,
-            manager,
-          );
+        const overlapping = await this.bookingsRepository.findOverlappingBookings(
+          service.id,
+          startTime,
+          endTime,
+          manager,
+        );
 
         // 6. Check maximum concurrent capacity.
 

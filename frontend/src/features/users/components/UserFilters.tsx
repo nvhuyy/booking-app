@@ -82,7 +82,7 @@ export default function UserFilters({ values, onChange, onApply, onReset }: Prop
           onClick={onReset}
         >
           <X className="size-4" />
-          Xóa lọc
+          Xóa bộ lọc
         </Button>
       </div>
     </form>

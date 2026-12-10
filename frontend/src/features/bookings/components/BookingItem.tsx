@@ -48,7 +48,7 @@ export default function BookingItem({
             <span>Đặt lúc: {formatBookingDateTime(booking.createdAt)}</span>
           </div>
           <span>
-            {booking.numBookingSlot} lượt ·{" "}
+            {booking.numBookingSlot} người ·{" "}
             <strong className="text-foreground">
               {formatBookingCurrency(booking.priceAtBooking)}
             </strong>
